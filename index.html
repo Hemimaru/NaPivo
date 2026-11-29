@@ -1877,6 +1877,8 @@ chips(); render();
   }
   dev.box.addEventListener("click", function(e){
     var t = e.target;
+    /* нажатие может попасть в иконку или подпись внутри кнопки: ищем саму кнопку */
+    var tb = t.closest && t.closest("[data-close],[data-act],#devGo,#devBackBtn"); if(tb) t = tb;
     if(t.getAttribute && t.getAttribute("data-close")){ if(devView === "key"){ drawMenu(); return; } dev.set(false); return; }
     var act = t.getAttribute && t.getAttribute("data-act");
     if(act === "admin"){ if(isAdmin) say("Права уже получены"); else drawKey(); return; }
