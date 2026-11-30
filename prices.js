@@ -23,7 +23,9 @@ telegram: kooot45
 //новинка | t:1796031545 | Monster Liquid Hardcore :: Манговый коктель
 //новинка | t:1796031560 | Monster Liquid Hardcore :: Черничный коктель
 //новинка | t:1796031577 | Monster Liquid Hardcore :: Малиновый коктель
-//новинка линейка | t:1796031649 | Monster Liquid Sourline
+//новинка | t:1796033787 | Monster Liquid Sourline :: Киви и лайм
+//новинка | t:1796033789 | Monster Liquid Sourline :: Цитрусовая шипучка
+//новинка | t:1796033791 | Monster Liquid Sourline :: Вишня и Клюква
 
 # Жидкости за *10* | За 10
 
@@ -140,7 +142,7 @@ telegram: kooot45
 
 # Жидкости за *20* | За 20
 
-## Monster Liquid Sourline | - | 20 | -
+## Monster Liquid Sourline | 60 | 20 | umx344k7t.jpg
 - Вишня и Клюква · 2 шт
 - Цитрусовая шипучка
 - Киви и лайм
