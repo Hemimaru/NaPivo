@@ -309,6 +309,16 @@ body.editing ul.fl li.rv{background:rgba(255,180,84,.12)}
 .rude{position:fixed;z-index:90;box-sizing:border-box;padding:10px 14px;border-radius:12px;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:800;text-align:center;pointer-events:none}
 .addf{list-style:none;color:var(--muted);font-weight:700;font-size:13px;padding:6px 8px;border:1.5px dashed var(--line);border-radius:10px;margin-top:6px;text-align:center;cursor:pointer}
 .addf::before{display:none!important}
+.promo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 22px;padding:14px 14px 14px 18px;border-radius:18px;border:1.5px solid var(--accent);background:linear-gradient(135deg,var(--surface),var(--surface-2));box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 12%,transparent);cursor:pointer;-webkit-tap-highlight-color:transparent;position:relative;overflow:hidden}
+.promo::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 120% at 100% 50%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 70%);pointer-events:none}
+.promo-t{display:grid;gap:3px;min-width:0;position:relative}
+.promo-k{display:inline-flex;align-items:center;gap:6px;justify-self:start;padding:4px 9px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:11px;font-weight:800;letter-spacing:.08em}
+.promo-t b{font-family:var(--display);font-weight:600;font-size:clamp(17px,4.8vw,22px);line-height:1.15;margin-top:4px}
+.promo-s{color:var(--accent);font-weight:800;font-size:clamp(15px,4.2vw,18px);text-transform:uppercase;letter-spacing:.03em}
+.promo-g{display:grid;justify-items:center;gap:6px;flex:none;width:112px;position:relative}
+.promo-pic{width:88px;height:88px;border-radius:14px;object-fit:cover;background:var(--surface-2);display:block;border:1px solid var(--line)}
+.promo-g span{font-size:11px;font-weight:800;text-align:center;line-height:1.15;text-wrap:balance}
+.promo:active{transform:scale(.99)}
 .gedit{flex:none;align-self:center;margin-left:4px;padding:7px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer;display:inline-flex}
 .gedit:active{background:var(--surface-2)}
 .sectools .addl{margin:0 0 18px}
@@ -841,6 +851,17 @@ function card(it,q,single){
   return '<article class="card'+(single?' one':'')+'" data-gi="'+gi+'" data-ii="'+ii+'">'+img+'<div><div class="top">'+(EDIT?'<span class="cgrip" data-e="cgrip" aria-label="Перетащить линейку"><svg width="14" height="18" viewBox="0 0 14 18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="3" r="1.6"/><circle cx="10" cy="3" r="1.6"/><circle cx="4" cy="9" r="1.6"/><circle cx="10" cy="9" r="1.6"/><circle cx="4" cy="15" r="1.6"/><circle cx="10" cy="15" r="1.6"/></svg></span>':'')+'<h3'+(EDIT?' data-e="line"':'')+'>'+hl(it.n,q)+(et?'<span class="qty et">едет 🚚</span>':'')+(isLineNew(it.n)?'<span class="qty nw">'+IC.nw+'новинка</span>':'')+'</h3><div class="pills"'+(EDIT?' data-e="line"':'')+'>'+pills+'</div></div><ul class="fl">'+list.map(function(a){return flav(a[0],q,it.id+"."+a[1],a[1],it.n,lock);}).join("")+(EDIT?'<li class="addf" data-e="addf">+ Добавить вкус</li>':"")+'</ul></div></article>';
 }
 window.RCAP = 0;   /* >0: нарисовать только первые N линеек (быстрый первый кадр редактора) */
+/* Акция: при покупке от 40 р под в подарок. Баннер показывается, только пока этот под есть в прайсе */
+var PROMO = {sum:40, pod:/brusko/i};
+function promoHtml(){
+  var hit = null;
+  DATA.forEach(function(g){ if(hit || g.liq) return; g.items.forEach(function(it){ if(!hit && PROMO.pod.test(it.n) && it.img && !(it.f.length && it.f.every(hiddenF))) hit = {g:g, it:it}; }); });
+  if(!hit) return "";
+  return '<aside class="promo" role="button" tabindex="0" data-to="s-' + hit.g.id + '" aria-label="Акция: при покупке от ' + PROMO.sum + ' рублей под в подарок. Показать под">'
+    + '<div class="promo-t"><span class="promo-k"><svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="8" width="15" height="9.5" rx="1.5"/><path d="M10 8v9.5M2 8h16V5.5H2zM10 5.5C10 3 8.5 2 7.2 2.6 6 3.2 6 5 7.5 5.5M10 5.5c0-2.5 1.5-3.5 2.8-2.9 1.2.6 1.2 2.4-.3 2.9"/></svg>АКЦИЯ</span>'
+    + '<b>При покупке от\u00a0' + PROMO.sum + '\u00a0р</b><span class="promo-s">под в подарок</span></div>'
+    + '<div class="promo-g"><img class="promo-pic" alt="' + esc(hit.it.n) + '" decoding="async" data-full="' + picSrc(hit.it.img) + '" onerror="picFb(this)" src="' + thumbSrc(hit.it.img) + '"><span>' + esc(hit.it.n) + '</span></div></aside>';
+}
 function render(){
   var q = state.q.trim().toLowerCase(), html = "", shown = 0, nf = 0, tg = state.tags.length && !EDIT, cap = window.RCAP;
   DATA.forEach(function(g){
@@ -860,6 +881,7 @@ function render(){
     html += '<section class="group" id="s-'+g.id+'"><div class="ghead"><h2>'+head+'</h2><span>'+(emptyEd?'пусто':items.length+' '+(g.liq?"линеек":"поз."))+'</span>'+(EDIT?'<button class="gedit" type="button" data-e="gedit" data-gi="'+DATA.indexOf(g)+'" aria-label="Раздел: переименовать, переместить, удалить"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l1-4L14.5 2.5a1.6 1.6 0 0 1 2.3 0l.7.7a1.6 1.6 0 0 1 0 2.3L7 16z"/><path d="M12.5 4.5l3 3"/></svg></button>':'')+'</div>'+(emptyEd?'':'<div class="grid">')+
       items.map(function(it,k){return card(it,q,items.length%2===1 && k===items.length-1 && items.length>1 && false);}).join("")+(emptyEd?'':'</div>')+(EDIT?'<button class="addl" type="button" data-e="addl" data-gi="'+DATA.indexOf(g)+'">+ Добавить линейку</button>':'')+'</section>';
   });
+  if(!EDIT && state.sec === "all" && !q && !tg) html = promoHtml() + html;
   if(EDIT && !q) html = '<div class="sectools"><button class="addl" type="button" data-e="sord">⇅ Порядок разделов</button></div>' + html + '<button class="addl" type="button" data-e="sadd">+ Добавить раздел</button>';
   if(state.sec === "all" && !q && shown > 0 && !EDIT) html += '<p class="end" role="button" tabindex="0">Больше ничего нет</p><div class="upw"><button class="up" id="upBtn" type="button"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 12V2M2.5 6.5 7 2l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>В начало</button></div>';
   document.getElementById("main").innerHTML = html;
@@ -873,6 +895,17 @@ function render(){
 }
 var MENU = DATA.filter(function(g){ return g.items.length; }).map(function(g){ return [g.id, g.menu]; });
 state.sec = "all";
+(function(){
+  var m = document.getElementById("main");
+  function go(e){
+    var t = e.target.closest && e.target.closest(".promo"); if(!t) return;
+    if(e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    var el = document.getElementById(t.getAttribute("data-to")); if(!el) return;
+    el.scrollIntoView({block:"start", behavior: rmNav ? "auto" : "smooth"});
+  }
+  m.addEventListener("click", go); m.addEventListener("keydown", go);
+})();
 var menuEl = document.getElementById("menu"), menuBtn = document.getElementById("menuBtn");
 var activeId = null, mbar = null, barY = 0, barH = 0, barPlaced = false;
 var rmNav = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
