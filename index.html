@@ -319,9 +319,15 @@ body.editing ul.fl li.rv{background:rgba(255,180,84,.12)}
 .promo-pic{width:88px;height:88px;border-radius:14px;object-fit:cover;background:var(--surface-2);display:block;border:1px solid var(--line)}
 .promo-g span{font-size:11px;font-weight:800;text-align:center;line-height:1.15;text-wrap:balance}
 .promo:active{transform:scale(.99)}
+.promo + .promo{margin-top:-8px}
+.ci.gift{border:1.5px solid var(--accent);border-radius:14px;padding:10px 12px;margin:10px 0 4px;background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.ci .tx .pr.free{color:var(--accent)}
+.gch{flex:none;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);font:inherit;font-size:12px;font-weight:700;border-radius:999px;padding:6px 11px;cursor:pointer}
+.cart-hint{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--surface-2);color:var(--muted);font-size:13px;font-weight:600}
+.sectools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.sectools .addl{margin:0;padding:13px 8px}
 .gedit{flex:none;align-self:center;margin-left:4px;padding:7px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer;display:inline-flex}
 .gedit:active{background:var(--surface-2)}
-.sectools .addl{margin:0 0 18px}
 .ord-r{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;border-radius:12px;background:var(--surface-2);touch-action:pan-y}
 .ord-r.dragging{box-shadow:0 6px 18px rgba(0,0,0,.35);outline:2px solid var(--accent);position:relative;z-index:3}
 .ord-r b{flex:1;min-width:0;font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -851,16 +857,53 @@ function card(it,q,single){
   return '<article class="card'+(single?' one':'')+'" data-gi="'+gi+'" data-ii="'+ii+'">'+img+'<div><div class="top">'+(EDIT?'<span class="cgrip" data-e="cgrip" aria-label="Перетащить линейку"><svg width="14" height="18" viewBox="0 0 14 18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="3" r="1.6"/><circle cx="10" cy="3" r="1.6"/><circle cx="4" cy="9" r="1.6"/><circle cx="10" cy="9" r="1.6"/><circle cx="4" cy="15" r="1.6"/><circle cx="10" cy="15" r="1.6"/></svg></span>':'')+'<h3'+(EDIT?' data-e="line"':'')+'>'+hl(it.n,q)+(et?'<span class="qty et">едет 🚚</span>':'')+(isLineNew(it.n)?'<span class="qty nw">'+IC.nw+'новинка</span>':'')+'</h3><div class="pills"'+(EDIT?' data-e="line"':'')+'>'+pills+'</div></div><ul class="fl">'+list.map(function(a){return flav(a[0],q,it.id+"."+a[1],a[1],it.n,lock);}).join("")+(EDIT?'<li class="addf" data-e="addf">+ Добавить вкус</li>':"")+'</ul></div></article>';
 }
 window.RCAP = 0;   /* >0: нарисовать только первые N линеек (быстрый первый кадр редактора) */
-/* Акция: при покупке от 40 р под в подарок. Баннер показывается, только пока этот под есть в прайсе */
-var PROMO = {sum:40, pod:/brusko/i};
+/* Акции хранятся в прайсе строками: //акция | сумма:40 | подарок:Название линейки | слово:под | до:2026-12-31 | выкл */
+function parsePromos(pre){
+  var out = [];
+  (pre || []).forEach(function(l){
+    var t = String(l).trim(); if(!/^\/\/\s*акция(\s|\||$)/i.test(t)) return;
+    var o = {sum:0, gift:"", word:"", until:"", off:false};
+    t.replace(/^\/\/\s*акция/i, "").split("|").forEach(function(x){
+      x = x.trim(); var m = x.match(/^(сумма|подарок|слово|до)\s*:\s*(.*)$/i);
+      if(m){ var k = m[1].toLowerCase(), v = m[2].trim(); if(k === "сумма") o.sum = parseFloat(v.replace(",", ".")) || 0; else if(k === "подарок") o.gift = v; else if(k === "слово") o.word = v; else o.until = v; }
+      else if(/^выкл/i.test(x)) o.off = true;
+    });
+    if(o.sum > 0 && o.gift) out.push(o);
+  });
+  return out;
+}
+function promoLine(p){ return "//акция | сумма:" + p.sum + " | подарок:" + p.gift + (p.word ? " | слово:" + p.word : "") + (p.until ? " | до:" + p.until : "") + (p.off ? " | выкл" : ""); }
+function promoLive(p){
+  if(p.off) return false;
+  var m = p.until && p.until.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m && Date.now() >= Date.UTC(+m[1], +m[2] - 1, +m[3]) + 864e5 - MSK) return false;   /* «до» включительно, по Минску */
+  return true;
+}
+function promoFind(name){
+  var n = String(name || "").trim().toLowerCase(), all = [], hit = null;
+  DATA.forEach(function(g){ g.items.forEach(function(it){ all.push({g:g, it:it}); }); });
+  all.forEach(function(x){ if(!hit && x.it.n.toLowerCase() === n) hit = x; });
+  if(hit) return hit;
+  var part = all.filter(function(x){ return n && x.it.n.toLowerCase().indexOf(n) >= 0; });
+  return part.length === 1 ? part[0] : null;
+}
+/* действующие акции, у которых подарок есть в прайсе и есть что подарить */
+window.promosLive = function(){
+  return parsePromos(PRE).filter(promoLive).map(function(p){
+    var h = promoFind(p.gift);
+    if(h && h.it.f.length && h.it.f.every(hiddenF)) h = null;
+    return {p:p, h:h};
+  }).filter(function(x){ return x.h; });
+};
 function promoHtml(){
-  var hit = null;
-  DATA.forEach(function(g){ if(hit || g.liq) return; g.items.forEach(function(it){ if(!hit && PROMO.pod.test(it.n) && it.img && !(it.f.length && it.f.every(hiddenF))) hit = {g:g, it:it}; }); });
-  if(!hit) return "";
-  return '<aside class="promo" role="button" tabindex="0" data-to="s-' + hit.g.id + '" aria-label="Акция: при покупке от ' + PROMO.sum + ' рублей под в подарок. Показать под">'
-    + '<div class="promo-t"><span class="promo-k"><svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="8" width="15" height="9.5" rx="1.5"/><path d="M10 8v9.5M2 8h16V5.5H2zM10 5.5C10 3 8.5 2 7.2 2.6 6 3.2 6 5 7.5 5.5M10 5.5c0-2.5 1.5-3.5 2.8-2.9 1.2.6 1.2 2.4-.3 2.9"/></svg>АКЦИЯ</span>'
-    + '<b>При покупке от\u00a0' + PROMO.sum + '\u00a0р</b><span class="promo-s">под в подарок</span></div>'
-    + '<div class="promo-g"><img class="promo-pic" alt="' + esc(hit.it.n) + '" decoding="async" data-full="' + picSrc(hit.it.img) + '" onerror="picFb(this)" src="' + thumbSrc(hit.it.img) + '"><span>' + esc(hit.it.n) + '</span></div></aside>';
+  return window.promosLive().map(function(x){
+    var p = x.p, hit = x.h, sub = (p.word ? p.word + " " : "") + "в подарок";
+    return '<aside class="promo" role="button" tabindex="0" data-to="s-' + hit.g.id + '" aria-label="Акция: при покупке от ' + p.sum + ' рублей ' + esc(sub) + '. Показать">'
+      + '<div class="promo-t"><span class="promo-k"><svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="8" width="15" height="9.5" rx="1.5"/><path d="M10 8v9.5M2 8h16V5.5H2zM10 5.5C10 3 8.5 2 7.2 2.6 6 3.2 6 5 7.5 5.5M10 5.5c0-2.5 1.5-3.5 2.8-2.9 1.2.6 1.2 2.4-.3 2.9"/></svg>АКЦИЯ</span>'
+      + '<b>При покупке от ' + p.sum + ' р</b><span class="promo-s">' + esc(sub) + '</span></div>'
+      + (hit.it.img ? '<div class="promo-g"><img class="promo-pic" alt="' + esc(hit.it.n) + '" decoding="async" data-full="' + picSrc(hit.it.img) + '" onerror="picFb(this)" src="' + thumbSrc(hit.it.img) + '"><span>' + esc(hit.it.n) + '</span></div>' : '<div class="promo-g"><span>' + esc(hit.it.n) + '</span></div>')
+      + '</aside>';
+  }).join("");
 }
 function render(){
   var q = state.q.trim().toLowerCase(), html = "", shown = 0, nf = 0, tg = state.tags.length && !EDIT, cap = window.RCAP;
@@ -882,7 +925,7 @@ function render(){
       items.map(function(it,k){return card(it,q,items.length%2===1 && k===items.length-1 && items.length>1 && false);}).join("")+(emptyEd?'':'</div>')+(EDIT?'<button class="addl" type="button" data-e="addl" data-gi="'+DATA.indexOf(g)+'">+ Добавить линейку</button>':'')+'</section>';
   });
   if(!EDIT && state.sec === "all" && !q && !tg) html = promoHtml() + html;
-  if(EDIT && !q) html = '<div class="sectools"><button class="addl" type="button" data-e="sord">⇅ Порядок разделов</button></div>' + html + '<button class="addl" type="button" data-e="sadd">+ Добавить раздел</button>';
+  if(EDIT && !q) html = '<div class="sectools"><button class="addl" type="button" data-e="sord">⇅ Порядок разделов</button><button class="addl" type="button" data-e="sprom">\uD83C\uDF81 Акции</button></div>' + html + '<button class="addl" type="button" data-e="sadd">+ Добавить раздел</button>';
   if(state.sec === "all" && !q && shown > 0 && !EDIT) html += '<p class="end" role="button" tabindex="0">Больше ничего нет</p><div class="upw"><button class="up" id="upBtn" type="button"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 12V2M2.5 6.5 7 2l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>В начало</button></div>';
   document.getElementById("main").innerHTML = html;
   var emEl = document.getElementById("empty"), wasEm = !emEl.hidden;
@@ -1065,7 +1108,7 @@ chips(); render();
 
 /* бронь на срок: когда срок вышел, вкус сам становится доступным */
 (function(){
-  function sig(){ var s = ""; DATA.forEach(function(g){ g.items.forEach(function(it){ it.f.forEach(function(f){ var r = rvOf(f.split(" · ")[1]); if(r && r.until) s += r.expired ? "1" : "0"; }); }); }); return s; }
+  function sig(){ var s = window.promosLive ? window.promosLive().map(function(x){ return x.p.sum + x.p.gift; }).join(",") + "|" : ""; DATA.forEach(function(g){ g.items.forEach(function(it){ it.f.forEach(function(f){ var r = rvOf(f.split(" · ")[1]); if(r && r.until) s += r.expired ? "1" : "0"; }); }); }); return s; }
   var last = sig();
   function check(){ if(EDIT) return; var s = sig(); if(s === last) return; last = s; render(); if(window.refreshLook) window.refreshLook(); }
   setInterval(check, 15000);
@@ -1095,7 +1138,9 @@ chips(); render();
       lines.push(n);
       ks.forEach(function(k){ lines.push("• "+LOOK[k].f+(cart[k]>1 ? " × "+cart[k] : "")); });
     });
-    return "Хочу купить:\n"+lines.join("\n");
+    var gl = [];
+    giftList(cartSum()).forEach(function(g){ if(g.ok){ var gi = LOOK[pickKey(g)]; gl.push(gi.n+" — "+gi.f+" (бесплатно по акции)"); } });
+    return "Хочу купить:\n"+lines.join("\n")+(gl.length ? "\n\nПодарок по акции:\n"+gl.join("\n") : "");
   }
   function toast(msg, ms){ toastEl.textContent = msg; toastEl.hidden = false; clearTimeout(tt); tt = setTimeout(function(){ toastEl.hidden = true; }, ms || 2600); }
   window.napivoToast = toast;
@@ -1136,13 +1181,14 @@ chips(); render();
     var keys = Object.keys(cart);
     $("fabN").textContent = count();
     if(!keys.length){
+      prevGift = {};
       listEl.innerHTML = '<p class="cart-empty">Корзина пуста. Нажмите «+» рядом с вкусом, чтобы добавить его.</p>';
       buy.setAttribute("aria-disabled","true"); buy.href = "https://t.me/"+CFG.telegram;
     } else {
       listEl.innerHTML = keys.map(function(k){
         var it = LOOK[k], n = cart[k], pr = priceNum(it.p), prTxt = pr ? (n > 1 ? it.p+" × "+n+" = "+fmt(pr*n) : String(it.p)) : "";
         return '<div class="ci">'+(it.img ? '<img class="ci-p" alt="" decoding="async" data-full="'+picSrc(it.img)+'" onerror="picFb(this)" src="'+thumbSrc(it.img)+'">' : '<div class="ci-p"></div>')+'<div class="tx"><small>'+esc(it.n)+'</small><span>'+esc(it.f)+'</span>'+(prTxt ? '<em class="pr">'+esc(prTxt)+'</em>' : '')+'</div><div class="step"><button type="button" data-a="dec" data-k="'+k+'" aria-label="Убрать один"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 6h9" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button><i>'+n+'</i><button type="button" data-a="inc" data-k="'+k+'" aria-label="Добавить один"'+(n>=it.max?' disabled':'')+'><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 6h9M6 1.5v9" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button></div></div>';
-      }).join("") + '<div class="cart-clr"><button class="clr" id="clr" type="button">Очистить</button></div>';
+      }).join("") + giftHtml(cartSum()) + '<div class="cart-clr"><button class="clr" id="clr" type="button">Очистить</button></div>';
       buy.removeAttribute("aria-disabled");
       buy.href = "https://t.me/"+CFG.telegram+"?text="+encodeURIComponent(orderText());
     }
@@ -1150,6 +1196,39 @@ chips(); render();
     setTotal(keys.length ? sum : null);
     window.syncAdd(); save();
   }
+  /* подарки по акциям: набрал нужную сумму, и подарок попадает в корзину бесплатно */
+  var giftPick = {}, prevGift = {}, giftReady = false;
+  try{ giftPick = JSON.parse(localStorage.getItem("napivo-gift") || "{}") || {}; }catch(e){}
+  function cartSum(){ return Object.keys(cart).reduce(function(a,k){ return a + priceNum(LOOK[k].p) * cart[k]; }, 0); }
+  function giftId(p){ return p.sum + "|" + p.gift; }
+  function giftList(sum){
+    return (window.promosLive ? window.promosLive() : []).map(function(x){
+      var nm = x.h.it.n.toLowerCase(), ks = Object.keys(LOOK).filter(function(k){ return LOOK[k].n.toLowerCase() === nm && LOOK[k].max > 0; }), need = x.p.sum - sum;
+      return {p:x.p, ks:ks, need:need, ok:need <= 0 && ks.length > 0};
+    });
+  }
+  function pickKey(g){ var c = giftPick[giftId(g.p)]; return g.ks.indexOf(c) >= 0 ? c : g.ks[0]; }
+  function giftHtml(sum){
+    var h = "", hint = "", now = {};
+    giftList(sum).forEach(function(g){
+      if(g.ok){
+        now[giftId(g.p)] = 1; var k = pickKey(g), it = LOOK[k];
+        h += '<div class="ci gift">'+(it.img ? '<img class="ci-p" alt="" decoding="async" data-full="'+picSrc(it.img)+'" onerror="picFb(this)" src="'+thumbSrc(it.img)+'">' : '<div class="ci-p"></div>')+'<div class="tx"><small>'+esc(it.n)+'</small><span>'+esc(it.f)+'</span><em class="pr free">\uD83C\uDF81 Бесплатно по акции от '+esc(fmt(g.p.sum))+' р</em></div>'+(g.ks.length > 1 ? '<button type="button" class="gch" data-gift="'+esc(giftId(g.p))+'">Сменить</button>' : '')+'</div>';
+      } else if(g.ks.length){
+        hint += '<p class="cart-hint">Добавьте ещё на '+esc(fmt(g.need))+' р и получите в подарок: '+esc((g.p.word ? g.p.word+" " : "")+g.p.gift)+'</p>';
+      }
+    });
+    if(giftReady) Object.keys(now).forEach(function(id){ if(!prevGift[id]) toast("\uD83C\uDF81 В корзину добавлен подарок"); });
+    prevGift = now; giftReady = true;
+    return h + hint;
+  }
+  listEl.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest("[data-gift]"); if(!b) return;
+    var id = b.getAttribute("data-gift"), g = giftList(cartSum()).filter(function(x){ return giftId(x.p) === id; })[0]; if(!g || g.ks.length < 2) return;
+    giftPick[id] = g.ks[(g.ks.indexOf(pickKey(g)) + 1) % g.ks.length];
+    try{ localStorage.setItem("napivo-gift", JSON.stringify(giftPick)); }catch(x){}
+    draw();
+  });
   function priceNum(v){ var x = parseFloat(String(v).replace(/[\s\u00a0\u202f]/g, "").replace(",", ".")); return isNaN(x) ? 0 : x; }
   function fmt(x){ return (Math.round(x * 100) / 100).toString(); }
   var totShown = 0, totRaf = 0;
@@ -2258,6 +2337,50 @@ chips(); render();
       DATA.splice(DATA.indexOf(g), 1); EDIT.log.push("Удалён раздел: " + gtitle(g) + (cnt ? " (линеек: " + cnt + ")" : "")); fixup(); render();
     }
   }
+  /* ===== акции: добавить, изменить, выключить, удалить ===== */
+  function writePromos(list){
+    var rest = PRE.filter(function(l){ return !/^\/\/\s*акция(\s|\||$)/i.test(String(l).trim()); });
+    while(rest.length && !String(rest[rest.length - 1]).trim()) rest.pop();
+    PRE = rest.concat(list.map(promoLine));
+    render();
+  }
+  function promoName(p){ return "от " + p.sum + " р → " + (p.word ? p.word + " " : "") + p.gift; }
+  async function promoForm(p){
+    var o = await form(p ? "Изменить акцию" : "Новая акция", [
+      {k:"s", l:"При покупке от (рублей)", v:p ? String(p.sum) : "", ph:"40"},
+      {k:"g", l:"Подарок: название линейки как в прайсе", v:p ? p.gift : "", ph:"BRUSKO VILTER S"},
+      {k:"w", l:"Что это (слово в тексте, можно пусто)", v:p ? p.word : "", ph:"под"},
+      {k:"d", l:"Действует до (ГГГГ-ММ-ДД, можно пусто)", v:p ? p.until : "", ph:"2026-12-31"}
+    ], p ? "Сохранить" : "Добавить");
+    if(!o) return null;
+    var sum = parseFloat(String(o.s).replace(",", ".")); if(!(sum > 0)){ say("Сумма должна быть больше нуля"); return null; }
+    var h = promoFind(clean(o.g)); if(!h){ say("Не нашла такую линейку в прайсе. Впишите название точно или часть, которая есть только у неё", 4200); return null; }
+    var d = clean(o.d); if(d && !/^\d{4}-\d{2}-\d{2}$/.test(d)){ say("Дата в виде 2026-12-31"); return null; }
+    return {sum:Math.round(sum * 100) / 100, gift:h.it.n, word:clean(o.w), until:d, off:p ? p.off : false};
+  }
+  async function onPromos(){
+    for(;;){
+      var list = parsePromos(PRE);
+      var btns = list.map(function(p){ return {t:(p.off ? "⏸ " : "🎁 ") + promoName(p) + (p.off ? " (выкл)" : (!promoLive(p) ? " (срок вышел)" : ""))}; });
+      btns.push({t:"+ Добавить акцию", p:1}); btns.push({t:"Закрыть"});
+      var i = await sheet(list.length ? "Акции: нажмите на акцию, чтобы изменить" : "Акций пока нет. Подарок попадает в корзину бесплатно, когда покупатель набрал нужную сумму", btns);
+      if(i < 0 || i === btns.length - 1) return;
+      if(i === btns.length - 2){
+        var np = await promoForm(null); if(!np) continue;
+        writePromos(list.concat([np])); EDIT.log.push("Добавлена акция: " + promoName(np)); say("Акция добавлена"); continue;
+      }
+      var p = list[i], j = await sheet("Акция " + promoName(p), [{t:"Изменить"},{t:p.off ? "Включить" : "Выключить"},{t:"Удалить акцию", d:1},{t:"Назад"}]);
+      if(j === 0){
+        var up = await promoForm(p); if(!up) continue;
+        list[i] = up; writePromos(list); EDIT.log.push("Изменена акция: " + promoName(up)); say("Акция сохранена");
+      } else if(j === 1){
+        p.off = !p.off; writePromos(list); EDIT.log.push((p.off ? "Выключена акция: " : "Включена акция: ") + promoName(p)); say(p.off ? "Акция выключена" : "Акция включена");
+      } else if(j === 2){
+        if(!(await confirmDel("Удалить акцию " + promoName(p) + "?"))) continue;
+        list.splice(i, 1); writePromos(list); EDIT.log.push("Удалена акция: " + promoName(p)); say("Акция удалена");
+      }
+    }
+  }
   function onOrder(){
     return new Promise(function(res){
       var list = DATA.slice(), orig = DATA.slice();
@@ -2451,6 +2574,7 @@ chips(); render();
     var t = e.target.closest && e.target.closest("[data-e]"); if(!t) return;
     var k = t.getAttribute("data-e");
     if(k === "sadd"){ busy = true; try{ await onAddSection(); }finally{ busy = false; } return; }
+    if(k === "sprom"){ busy = true; try{ await onPromos(); }finally{ busy = false; } return; }
     if(k === "sord"){ busy = true; try{ await onOrder(); }finally{ busy = false; } return; }
     if(k === "gedit"){ busy = true; try{ var gs = DATA[+t.getAttribute("data-gi")]; if(gs) await onSection(gs); }finally{ busy = false; } return; }
     if(k === "addl"){ busy = true; try{ var gg = DATA[+t.getAttribute("data-gi")]; if(gg) await onAddLine(gg); }finally{ busy = false; } return; }
