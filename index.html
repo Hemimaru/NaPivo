@@ -329,6 +329,9 @@ body.editing ul.fl li.rv{background:rgba(255,180,84,.12)}
 .specb{display:inline-flex;align-items:center;gap:8px;margin:12px 0 2px;padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);font:inherit;font-size:14px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .specb svg{color:var(--accent);flex:none}
 .specb:active{transform:scale(.98)}
+.pr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0}
+.pr .specb{margin:0;padding:5px 10px;border-radius:8px;font-size:12px;gap:6px}
+.pr .specb svg{width:14px;height:14px}
 .spec-back{position:fixed;inset:0;z-index:70;background:rgba(8,5,12,.55);display:flex;align-items:flex-end;justify-content:center}
 .spec{width:100%;max-width:560px;max-height:88vh;display:flex;flex-direction:column;background:var(--surface);color:var(--fg);border-radius:22px 22px 0 0;border:1px solid var(--line);border-bottom:0;box-shadow:0 -10px 40px rgba(0,0,0,.4)}
 @media(min-width:600px){.spec-back{align-items:center;padding:16px}.spec{border-radius:22px;border-bottom:1px solid var(--line)}}
@@ -903,7 +906,7 @@ function card(it,q,single){
   var img = it.img ? '<img class="pic"'+(EDIT?' data-e="pic"':'')+' alt="'+esc(it.n)+'" loading="lazy" decoding="async" data-full="'+picSrc(it.img)+'" onerror="picFb(this)" src="'+thumbSrc(it.img)+'">' : (EDIT ? '<div class="pic nopic" data-e="pic" contenteditable="true" spellcheck="false">Без изображения</div>' : '<div class="pic"></div>');
   var gi = DATA.indexOf(it.g), ii = it.g.items.indexOf(it);
   var list = vis(it,q), et = isEt(it.n), lock = et && !EDIT;
-  return '<article class="card'+(single?' one':'')+'" data-gi="'+gi+'" data-ii="'+ii+'">'+img+'<div><div class="top">'+(EDIT?'<span class="cgrip" data-e="cgrip" aria-label="Перетащить линейку"><svg width="14" height="18" viewBox="0 0 14 18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="3" r="1.6"/><circle cx="10" cy="3" r="1.6"/><circle cx="4" cy="9" r="1.6"/><circle cx="10" cy="9" r="1.6"/><circle cx="4" cy="15" r="1.6"/><circle cx="10" cy="15" r="1.6"/></svg></span>':'')+'<h3'+(EDIT?' data-e="line"':'')+'>'+hl(it.n,q)+(et?'<span class="qty et">едет 🚚</span>':'')+(isLineNew(it.n)?'<span class="qty nw">'+IC.nw+'новинка</span>':'')+'</h3><div class="pills"'+(EDIT?' data-e="line"':'')+'>'+pills+'</div></div><ul class="fl">'+list.map(function(a){return flav(a[0],q,it.id+"."+a[1],a[1],it.n,lock);}).join("")+(EDIT?'<li class="addf" data-e="addf">+ Добавить вкус</li>':"")+'</ul>'+specBtn(it)+'</div></article>';
+  return '<article class="card'+(single?' one':'')+'" data-gi="'+gi+'" data-ii="'+ii+'">'+img+'<div><div class="top">'+(EDIT?'<span class="cgrip" data-e="cgrip" aria-label="Перетащить линейку"><svg width="14" height="18" viewBox="0 0 14 18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="3" r="1.6"/><circle cx="10" cy="3" r="1.6"/><circle cx="4" cy="9" r="1.6"/><circle cx="10" cy="9" r="1.6"/><circle cx="4" cy="15" r="1.6"/><circle cx="10" cy="15" r="1.6"/></svg></span>':'')+'<h3'+(EDIT?' data-e="line"':'')+'>'+hl(it.n,q)+(et?'<span class="qty et">едет 🚚</span>':'')+(isLineNew(it.n)?'<span class="qty nw">'+IC.nw+'новинка</span>':'')+'</h3><div class="pr"><div class="pills"'+(EDIT?' data-e="line"':'')+'>'+pills+'</div>'+specBtn(it)+'</div></div><ul class="fl">'+list.map(function(a){return flav(a[0],q,it.id+"."+a[1],a[1],it.n,lock);}).join("")+(EDIT?'<li class="addf" data-e="addf">+ Добавить вкус</li>':"")+'</ul></div></article>';
 }
 window.RCAP = 0;   /* >0: нарисовать только первые N линеек (быстрый первый кадр редактора) */
 /* Акции хранятся в прайсе строками: //акция | сумма:40 | подарок:Название линейки | слово:под | до:2026-12-31 | выкл */
