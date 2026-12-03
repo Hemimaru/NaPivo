@@ -91,6 +91,7 @@ self.addEventListener("fetch", function(e){
   var u = new URL(q.url);
   var own = u.origin === self.location.origin, font = u.hostname === "fonts.googleapis.com" || u.hostname === "fonts.gstatic.com";
   if(!own && !font) return;
+  if(own && (q.headers.has("range") || /\.mp4$/i.test(u.pathname))) return;   /* видео браузер грузит сам: ему нужны частичные ответы (Range) */
   if(own && (q.mode === "navigate" || /\/(prices\.js|index\.html)$/.test(u.pathname))) e.respondWith(netFirst(q, u));
   else e.respondWith(swr(q));
 });

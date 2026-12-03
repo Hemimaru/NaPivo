@@ -125,6 +125,8 @@ ul.fl li::before{content:"";position:absolute;left:1px;top:.78em;width:5px;heigh
 .qty{display:inline-block;margin-left:6px;padding:0 7px;border-radius:6px;background:var(--chip);color:var(--muted);font-size:12px;font-weight:800;white-space:nowrap}
 mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 .empty{margin:60px 0;text-align:center;color:var(--muted)}
+.endgif{margin:0 auto 84px;max-width:420px;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:#05060b}
+.endgif video{display:block;width:100%;height:auto;aspect-ratio:720/406;object-fit:cover}
 footer{margin-top:48px;color:var(--muted);font-size:12px;text-align:center}
 @media (max-width:760px){
   .grid{grid-template-columns:minmax(0,1fr)}
@@ -677,7 +679,7 @@ html:is(.ny,.hw,.m8,.v14,.f23,.br) .modebtn{display:none}
   </div>
   <main id="main"></main>
   <div class="empty" id="empty" hidden><svg class="mg" width="150" height="140" viewBox="0 0 104 96" role="img" aria-label="Пустая банка"><path d="M38 8c2-4 26-4 28 0v8H38z" fill="var(--line)"/><rect x="28" y="16" width="48" height="66" rx="12" fill="var(--surface-2)" stroke="var(--muted)" stroke-width="2"/><path d="M52 38c8 10 11 15 11 20a11 11 0 0 1-22 0c0-5 3-10 11-20z" fill="var(--accent)" opacity=".9"/><path d="M44 54a8 8 0 0 0 4 6" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".7"/><path d="M82 22c8-6 2-12 8-18M90 34c6-4 3-9 7-13" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="22" cy="78" r="9" fill="none" stroke="var(--muted)" stroke-width="2"/><path d="M28 84l7 7" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round"/></svg><p id="emptyT"></p></div>
-  <footer></footer>
+  <footer><figure class="endgif"><video id="endVid" muted loop playsinline preload="none" poster="img/bottom.jpg" width="720" height="406" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="img/bottom.mp4" type="video/mp4"></video></figure></footer>
 </div>
 
 <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Фото">
@@ -1149,6 +1151,18 @@ chips(); render();
   function check(){ if(EDIT) return; var s = sig(); if(s === last) return; last = s; render(); if(window.refreshLook) window.refreshLook(); }
   setInterval(check, 15000);
   document.addEventListener("visibilitychange", function(){ if(!document.hidden) check(); });
+})();
+
+/* Ролик внизу прайса: играет, только пока виден; без движения при «уменьшить анимацию» и экономии трафика */
+(function(){
+  var v = document.getElementById("endVid"); if(!v) return;
+  var still = (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) || (navigator.connection && navigator.connection.saveData);
+  if(still || !("IntersectionObserver" in window)) return;
+  new IntersectionObserver(function(es){
+    es.forEach(function(en){
+      if(en.isIntersecting){ var pr = v.play(); if(pr && pr.catch) pr.catch(function(){}); } else v.pause();
+    });
+  }, {threshold:.25}).observe(v);
 })();
 
 /* Характеристики: окно снизу, как в магазине; строки задаются в редакторе */
