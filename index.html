@@ -492,6 +492,8 @@ header.hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-event
 html.ny header.hero{padding:14px 18px 10px;min-height:172px}
 html.ny .herovid{object-position:50% 76%}
 html:not(.ny) .herovid{display:none}
+html.ny header.hero{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.heromus{position:absolute;right:12px;bottom:10px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(5,8,16,.45);opacity:0;transition:opacity .25s;pointer-events:none}
 html.ny header.hero::after{background:linear-gradient(180deg,rgba(5,8,16,.6) 0,rgba(5,8,16,.2) 38%,transparent 60%)}
 header.hero h1{color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.55)}
 html.ny header.hero h1{font-size:clamp(22px,6vw,32px)}
@@ -1184,6 +1186,25 @@ chips(); render();
       if(en.isIntersecting){ var pr = v.play(); if(pr && pr.catch) pr.catch(function(){}); } else v.pause();
     });
   }, {threshold:.1}).observe(v);
+})();
+
+/* Музыка из ролика (полная версия): нажатие на ролик в шапке «Нового года» включает, повторное выключает; нажатие на заголовок не считается */
+(function(){
+  var hero = document.querySelector("header.hero"), rt = document.documentElement, au = null, badge = null;
+  if(!hero) return;
+  function ny(){ return rt.classList.contains("ny"); }
+  function mark(on){
+    if(!badge){ badge = document.createElement("span"); badge.setAttribute("aria-hidden","true"); badge.className = "heromus"; badge.innerHTML = '<svg width="16" height="16" viewBox="0 0 20 20"><path d="M3 8v4h3l4 3.5v-11L6 8z" fill="currentColor"/><path d="M13 7.5a3.5 3.5 0 0 1 0 5M15.3 5.2a6.8 6.8 0 0 1 0 9.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'; hero.appendChild(badge); }
+    badge.style.opacity = on ? "1" : "0";
+  }
+  function stop(){ if(au){ try{ au.pause(); au.currentTime = 0; }catch(e){} } mark(false); }
+  hero.addEventListener("click", function(e){
+    if(!ny() || e.target.closest("h1,button,a")) return;
+    if(!au){ au = new Audio("img/hero-ny.m4a"); au.loop = true; au.preload = "auto"; au.addEventListener("pause", function(){ if(au.paused) mark(false); }); }
+    if(au.paused){ var pr = au.play(); if(pr && pr.then) pr.then(function(){ mark(true); }, function(){ mark(false); }); else mark(true); }
+    else stop();
+  });
+  if(window.MutationObserver) new MutationObserver(function(){ if(!ny()) stop(); }).observe(rt, {attributes:true, attributeFilter:["class"]});
 })();
 
 /* Характеристики: окно снизу, как в магазине; строки задаются в редакторе */
