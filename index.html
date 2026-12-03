@@ -125,8 +125,6 @@ ul.fl li::before{content:"";position:absolute;left:1px;top:.78em;width:5px;heigh
 .qty{display:inline-block;margin-left:6px;padding:0 7px;border-radius:6px;background:var(--chip);color:var(--muted);font-size:12px;font-weight:800;white-space:nowrap}
 mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 .empty{margin:60px 0;text-align:center;color:var(--muted)}
-.endgif{margin:0 auto 84px;max-width:420px;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:#05060b}
-.endgif video{display:block;width:100%;height:auto;aspect-ratio:720/406;object-fit:cover}
 footer{margin-top:48px;color:var(--muted);font-size:12px;text-align:center}
 @media (max-width:760px){
   .grid{grid-template-columns:minmax(0,1fr)}
@@ -487,8 +485,11 @@ html.br header.hero h1::after{content:" \1F37B"}
 .pills{font-size:13px}
 .pills span.price{margin-left:2px}
 .cart-tot b{font-size:24px}
-header.hero{position:relative}
-.modebtn{position:absolute;right:0;top:34px;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+header.hero{position:relative;overflow:hidden;isolation:isolate;border-radius:22px;padding:44px 22px 38px;margin:2px 0 6px;background:#070a12}
+.herovid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 28%;z-index:-2;pointer-events:none}
+header.hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(5,8,16,.88) 0,rgba(5,8,16,.62) 46%,rgba(5,8,16,.12) 100%),linear-gradient(0deg,rgba(5,8,16,.35),transparent 45%)}
+header.hero h1{color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.55)}
+.modebtn{position:absolute;right:14px;top:14px;z-index:1;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .modebtn:active{transform:scale(.92)}
 .modebtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .modebtn svg{display:block}
@@ -512,10 +513,10 @@ html:is(.ny,.hw,.m8,.v14,.f23,.br) .modebtn{display:none}
 .editbar{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
 @media (orientation:landscape) and (max-height:540px){
   html{scroll-padding-top:74px}
-  header.hero{padding:12px 0 10px}
+  header.hero{padding:12px 16px 10px;border-radius:16px}
   h1{font-size:clamp(28px,10vh,42px)}
   header.hero h1::before{font-size:20px !important;margin-bottom:0 !important;line-height:1.1 !important}
-  .modebtn{top:8px;width:36px;height:36px}
+  .modebtn{top:8px;right:10px;width:36px;height:36px}
   .menu{max-height:calc(100dvh - 146px)}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .card.one{grid-column:1 / -1}
@@ -661,6 +662,7 @@ html:is(.ny,.hw,.m8,.v14,.f23,.br) .modebtn{display:none}
 <body>
 <div class="wrap">
   <header class="hero">
+    <video class="herovid" id="heroVid" muted loop playsinline autoplay preload="auto" poster="img/hero.jpg" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="img/hero.mp4" type="video/mp4"></video>
     <h1>НА ПИВО<i>.</i></h1>
     <button class="modebtn" id="modeBtn" type="button" aria-label="Тема: тёмная"></button>
   </header>
@@ -679,7 +681,7 @@ html:is(.ny,.hw,.m8,.v14,.f23,.br) .modebtn{display:none}
   </div>
   <main id="main"></main>
   <div class="empty" id="empty" hidden><svg class="mg" width="150" height="140" viewBox="0 0 104 96" role="img" aria-label="Пустая банка"><path d="M38 8c2-4 26-4 28 0v8H38z" fill="var(--line)"/><rect x="28" y="16" width="48" height="66" rx="12" fill="var(--surface-2)" stroke="var(--muted)" stroke-width="2"/><path d="M52 38c8 10 11 15 11 20a11 11 0 0 1-22 0c0-5 3-10 11-20z" fill="var(--accent)" opacity=".9"/><path d="M44 54a8 8 0 0 0 4 6" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".7"/><path d="M82 22c8-6 2-12 8-18M90 34c6-4 3-9 7-13" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="22" cy="78" r="9" fill="none" stroke="var(--muted)" stroke-width="2"/><path d="M28 84l7 7" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round"/></svg><p id="emptyT"></p></div>
-  <footer><figure class="endgif"><video id="endVid" muted loop playsinline preload="none" poster="img/bottom.jpg" width="720" height="406" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="img/bottom.mp4" type="video/mp4"></video></figure></footer>
+  <footer></footer>
 </div>
 
 <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Фото">
@@ -1153,16 +1155,17 @@ chips(); render();
   document.addEventListener("visibilitychange", function(){ if(!document.hidden) check(); });
 })();
 
-/* Ролик внизу прайса: играет, только пока виден; без движения при «уменьшить анимацию» и экономии трафика */
+/* Ролик в фоне шапки: играет, только пока шапка видна; без движения при «уменьшить анимацию» и экономии трафика */
 (function(){
-  var v = document.getElementById("endVid"); if(!v) return;
+  var v = document.getElementById("heroVid"); if(!v) return;
   var still = (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) || (navigator.connection && navigator.connection.saveData);
-  if(still || !("IntersectionObserver" in window)) return;
+  if(still){ v.removeAttribute("autoplay"); v.preload = "none"; try{ v.pause(); }catch(e){} return; }
+  if(!("IntersectionObserver" in window)) return;
   new IntersectionObserver(function(es){
     es.forEach(function(en){
       if(en.isIntersecting){ var pr = v.play(); if(pr && pr.catch) pr.catch(function(){}); } else v.pause();
     });
-  }, {threshold:.25}).observe(v);
+  }, {threshold:.1}).observe(v);
 })();
 
 /* Характеристики: окно снизу, как в магазине; строки задаются в редакторе */
