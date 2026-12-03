@@ -485,11 +485,17 @@ html.br header.hero h1::after{content:" \1F37B"}
 .pills{font-size:13px}
 .pills span.price{margin-left:2px}
 .cart-tot b{font-size:24px}
-header.hero{position:relative;overflow:hidden;isolation:isolate;border-radius:22px;padding:14px 18px 10px;min-height:172px;margin:2px 0 6px;background:#070a12}
-.herovid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 76%;z-index:-2;pointer-events:none}
-header.hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(5,8,16,.6) 0,rgba(5,8,16,.2) 38%,transparent 60%)}
-header.hero h1{color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.55);font-size:clamp(22px,6vw,32px)}
-header.hero h1::before{font-size:16px !important;margin-bottom:0 !important}
+header.hero{position:relative;overflow:hidden;isolation:isolate;border-radius:22px;padding:44px 22px 38px;margin:2px 0 6px;background:#070a12}
+.herovid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 28%;z-index:-2;pointer-events:none}
+header.hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(5,8,16,.88) 0,rgba(5,8,16,.62) 46%,rgba(5,8,16,.12) 100%),linear-gradient(0deg,rgba(5,8,16,.35),transparent 45%)}
+/* Новый год: свой ролик (кот у костра), заголовок меньше и в небе, чтобы не закрывать кота и огонь */
+html.ny header.hero{padding:14px 18px 10px;min-height:172px}
+html.ny .herovid{object-position:50% 76%}
+html:not(.ny) .herovid{display:none}
+html.ny header.hero::after{background:linear-gradient(180deg,rgba(5,8,16,.6) 0,rgba(5,8,16,.2) 38%,transparent 60%)}
+header.hero h1{color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.55)}
+html.ny header.hero h1{font-size:clamp(22px,6vw,32px)}
+html.ny header.hero h1::before{font-size:16px !important;margin-bottom:0 !important}
 .modebtn{position:absolute;right:14px;top:14px;z-index:1;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .modebtn:active{transform:scale(.92)}
 .modebtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -663,7 +669,7 @@ html:is(.ny,.hw,.m8,.v14,.f23,.br) .modebtn{display:none}
 <body>
 <div class="wrap">
   <header class="hero">
-    <video class="herovid" id="heroVid" muted loop playsinline autoplay preload="auto" poster="img/hero.jpg" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="img/hero.mp4" type="video/mp4"></video>
+    <video class="herovid" id="heroVid" muted loop playsinline autoplay preload="auto" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback></video>
     <h1>НА ПИВО<i>.</i></h1>
     <button class="modebtn" id="modeBtn" type="button" aria-label="Тема: тёмная"></button>
   </header>
@@ -1159,6 +1165,17 @@ chips(); render();
 /* Ролик в фоне шапки: играет, только пока шапка видна; без движения при «уменьшить анимацию» и экономии трафика */
 (function(){
   var v = document.getElementById("heroVid"); if(!v) return;
+  /* ролик есть только у темы «Новый год»; в остальных темах шапка без ролика (позже будет свой) */
+  var cur = "", rt = document.documentElement;
+  function pick(){
+    var name = rt.classList.contains("ny") ? "hero-ny" : "";
+    if(name === cur) return; cur = name;
+    if(!name){ try{ v.pause(); }catch(e){} v.removeAttribute("poster"); v.removeAttribute("src"); try{ v.load(); }catch(e){} return; }
+    v.poster = "img/" + name + ".jpg"; v.src = "img/" + name + ".mp4";
+    if(v.autoplay){ var pr = v.play(); if(pr && pr.catch) pr.catch(function(){}); }
+  }
+  pick();
+  if(window.MutationObserver) new MutationObserver(pick).observe(rt, {attributes:true, attributeFilter:["class"]});
   var still = (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) || (navigator.connection && navigator.connection.saveData);
   if(still){ v.removeAttribute("autoplay"); v.preload = "none"; try{ v.pause(); }catch(e){} return; }
   if(!("IntersectionObserver" in window)) return;
