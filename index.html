@@ -1203,7 +1203,7 @@ chips(); render();
   function stop(){ if(au){ try{ au.pause(); au.currentTime = 0; }catch(e){} } mark(false); }
   hero.addEventListener("click", function(e){
     if(!ny() || e.target.closest("h1,button,a")) return;
-    if(!au){ au = new Audio("img/hero-ny.m4a"); au.loop = true; au.preload = "auto"; au.addEventListener("pause", function(){ if(au.paused) mark(false); }); }
+    if(!au){ au = new Audio("img/hero-ny.m4a"); au.preload = "auto"; au.addEventListener("ended", function(){ au.currentTime = 0; mark(false); }); au.addEventListener("pause", function(){ if(au.paused) mark(false); }); }
     if(au.paused){ var pr = au.play(); if(pr && pr.then) pr.then(function(){ mark(true); }, function(){ mark(false); }); else mark(true); }
     else stop();
   });
