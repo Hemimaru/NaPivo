@@ -141,6 +141,12 @@ footer{margin-top:48px;color:var(--muted);font-size:12px;text-align:center}
 .intro-big .d{display:inline-block;font-style:normal;color:var(--accent)}
 .intro-big .dd{display:inline-block;transform-origin:50% 85%}
 img.pic{cursor:zoom-in}
+/* пока фото не загрузилось, на его месте мерцающая заглушка; потом фото плавно проявляется */
+img.pic:not(.ok),img.promo-pic:not(.ok),img.ci-p:not(.ok),img.rv-p:not(.ok){color:transparent;background:linear-gradient(100deg,var(--surface-2) 30%,color-mix(in srgb,var(--fg) 12%,var(--surface-2)) 50%,var(--surface-2) 70%) 100% 0/250% 100%;animation:picld 1.3s linear infinite}
+img.pic.ok{animation:picin .35s ease-out}
+@keyframes picld{to{background-position:-50% 0}}
+@keyframes picin{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){img.pic:not(.ok),img.promo-pic:not(.ok),img.ci-p:not(.ok),img.rv-p:not(.ok),img.pic.ok{animation:none}}
 .lb{position:fixed;inset:0;z-index:40;background:rgba(8,5,12,.88);display:flex;align-items:center;justify-content:center;touch-action:none;overscroll-behavior:contain}
 .lb[hidden]{display:none}
 @keyframes lbin{from{opacity:0}to{opacity:1}}
@@ -777,9 +783,11 @@ function serialize(){
 }
 var __P = parsePrice(window.PRICE_TEXT), CFG = __P.cfg, DATA = __P.data, PRE = __P.pre, EDIT = null, PREV = {};
 try{ var __o2 = JSON.parse(localStorage.getItem("napivo-outbox") || "null"); if(__o2 && __o2.imgs) Object.keys(__o2.imgs).forEach(function(n){ PREV[n] = __o2.imgs[n]; }); }catch(e){}
+/* фото в акции, корзине и бронях: когда загрузилось (или не загрузилось), убираем заглушку */
+["load","error"].forEach(function(ev){ document.addEventListener(ev, function(e){ var t = e.target; if(t && t.tagName === "IMG" && t.classList && !t.classList.contains("ok") && (ev === "load" || t.dataset.full === undefined)) t.classList.add("ok"); }, true); });
 function picSrc(n){ return PREV[n] || ("img/" + encodeURI(n)); }
 function thumbSrc(n){ return picSrc(n); }   
-function picFb(el){ el.onerror = null; if(el.dataset.full) el.src = el.dataset.full; }
+function picFb(el){ el.onerror = function(){ el.classList.add("ok"); }; if(el.dataset.full && el.getAttribute("src") !== el.dataset.full) el.src = el.dataset.full; else el.classList.add("ok"); }
 var state = {sec:"all", q:"", tags:[]};
 
 /* бронь на срок: «бронь» или «бронь до 2026-11-09 18:00» (время по Минску) */
@@ -903,7 +911,7 @@ function specBtn(it){
 }
 function card(it,q,single){
   var pills = (it.s?'<span>крепость '+it.s+'</span>':'')+'<span class="price">цена '+it.p+'</span>';
-  var img = it.img ? '<img class="pic"'+(EDIT?' data-e="pic"':'')+' alt="'+esc(it.n)+'" loading="lazy" decoding="async" data-full="'+picSrc(it.img)+'" onerror="picFb(this)" src="'+thumbSrc(it.img)+'">' : (EDIT ? '<div class="pic nopic" data-e="pic" contenteditable="true" spellcheck="false">Без изображения</div>' : '<div class="pic"></div>');
+  var img = it.img ? '<img class="pic"'+(EDIT?' data-e="pic"':'')+' alt="'+esc(it.n)+'" loading="lazy" decoding="async" data-full="'+picSrc(it.img)+'" onload="this.classList.add(\'ok\')" onerror="picFb(this)" src="'+thumbSrc(it.img)+'">' : (EDIT ? '<div class="pic nopic" data-e="pic" contenteditable="true" spellcheck="false">Без изображения</div>' : '<div class="pic"></div>');
   var gi = DATA.indexOf(it.g), ii = it.g.items.indexOf(it);
   var list = vis(it,q), et = isEt(it.n), lock = et && !EDIT;
   return '<article class="card'+(single?' one':'')+'" data-gi="'+gi+'" data-ii="'+ii+'">'+img+'<div><div class="top">'+(EDIT?'<span class="cgrip" data-e="cgrip" aria-label="Перетащить линейку"><svg width="14" height="18" viewBox="0 0 14 18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="3" r="1.6"/><circle cx="10" cy="3" r="1.6"/><circle cx="4" cy="9" r="1.6"/><circle cx="10" cy="9" r="1.6"/><circle cx="4" cy="15" r="1.6"/><circle cx="10" cy="15" r="1.6"/></svg></span>':'')+'<h3'+(EDIT?' data-e="line"':'')+'>'+hl(it.n,q)+(et?'<span class="qty et">едет 🚚</span>':'')+(isLineNew(it.n)?'<span class="qty nw">'+IC.nw+'новинка</span>':'')+'</h3><div class="pr"><div class="pills"'+(EDIT?' data-e="line"':'')+'>'+pills+'</div>'+specBtn(it)+'</div></div><ul class="fl">'+list.map(function(a){return flav(a[0],q,it.id+"."+a[1],a[1],it.n,lock);}).join("")+(EDIT?'<li class="addf" data-e="addf">+ Добавить вкус</li>':"")+'</ul></div></article>';
