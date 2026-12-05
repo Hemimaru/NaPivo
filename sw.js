@@ -60,6 +60,7 @@ self.addEventListener("message", function(e){
         await Promise.all(w);
       }
       await run(keys.map(function(n){ return "img/" + n; }), 2);
+      try{ if(!(await c.match("img/hero-ny.mp4"))){ var vr = await fetch("img/hero-ny.mp4"); if(vr && vr.status === 200) await c.put("img/hero-ny.mp4", vr); } }catch(err){}
     }catch(err){}
     warming = false;
   })());
@@ -85,13 +86,33 @@ async function swr(q){
   return m || (await n) || Response.error();
 }
 
+/* Ролик: если он уже сохранён, отдаём из кэша (в том числе кусками по Range, как требует видео); если нет, пусть браузер грузит сам */
+async function videoFromCache(q, u){
+  try{
+    var c = await caches.open(V), m = await c.match(new URL(u.pathname, u.origin).href);
+    if(m){
+      var b = await m.blob(), size = b.size, rg = q.headers.get("range"), type = m.headers.get("content-type") || "video/mp4";
+      var mt = rg && /^bytes=(\d*)-(\d*)$/.exec(rg);
+      if(mt){
+        var a = mt[1] === "" ? Math.max(0, size - parseInt(mt[2], 10)) : parseInt(mt[1], 10);
+        var z = mt[1] === "" || mt[2] === "" ? size - 1 : Math.min(parseInt(mt[2], 10), size - 1);
+        if(a >= size || a > z) return new Response(null, {status: 416, headers: {"Content-Range": "bytes */" + size}});
+        return new Response(b.slice(a, z + 1), {status: 206, headers: {"Content-Type": type, "Content-Length": String(z - a + 1), "Content-Range": "bytes " + a + "-" + z + "/" + size, "Accept-Ranges": "bytes"}});
+      }
+      return new Response(b, {status: 200, headers: {"Content-Type": type, "Content-Length": String(size), "Accept-Ranges": "bytes"}});
+    }
+  }catch(err){}
+  return fetch(q);
+}
+
 self.addEventListener("fetch", function(e){
   var q = e.request;
   if(q.method !== "GET") return;
   var u = new URL(q.url);
   var own = u.origin === self.location.origin, font = u.hostname === "fonts.googleapis.com" || u.hostname === "fonts.gstatic.com";
   if(!own && !font) return;
-  if(own && (q.headers.has("range") || /\.mp4$/i.test(u.pathname))) return;   /* видео браузер грузит сам: ему нужны частичные ответы (Range) */
+  if(own && /\.mp4$/i.test(u.pathname)){ e.respondWith(videoFromCache(q, u)); return; }   /* ролик: из сохранённой копии, с частичными ответами (Range) */
+  if(own && q.headers.has("range")) return;
   if(own && (q.mode === "navigate" || /\/(prices\.js|index\.html)$/.test(u.pathname))) e.respondWith(netFirst(q, u));
   else e.respondWith(swr(q));
 });
