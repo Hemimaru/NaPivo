@@ -207,6 +207,12 @@ ul.fl li .ft{flex:1 1 0;min-width:0}
 .buy[aria-disabled="true"]{opacity:.4;pointer-events:none}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:50;max-width:calc(100vw - 32px);padding:10px 16px;border-radius:999px;background:var(--fg);color:var(--bg);font-size:14px;font-weight:700;text-align:center}
 .toast[hidden]{display:none}
+.netbar{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));z-index:60;max-width:calc(100vw - 32px);display:flex;align-items:center;gap:10px;padding:11px 18px;border-radius:999px;background:var(--fg);color:var(--bg);font-size:14px;font-weight:700;line-height:1.25;box-shadow:0 6px 24px rgba(0,0,0,.35);transform:translate(-50%,-160%);opacity:0;transition:transform .35s cubic-bezier(.2,.9,.3,1.1),opacity .25s;pointer-events:none}
+.netbar.on{transform:translate(-50%,0);opacity:1}
+.netbar i{flex:none;width:10px;height:10px;border-radius:50%;background:#ff5a52}
+.netbar.ok{background:#1f9d55;color:#fff}
+.netbar.ok i{background:#fff}
+@media (prefers-reduced-motion:reduce){.netbar{transition:opacity .2s}}
 .stp{display:flex;align-items:center;gap:2px;border:1.5px solid var(--accent);border-radius:999px;padding:1px}
 .stp[hidden]{display:none}
 .stp .sub,.stp .add{width:28px;min-width:28px;height:28px;padding:0;border:0;border-radius:50%;background:none;color:var(--accent);line-height:0;display:inline-flex;align-items:center;justify-content:center}
@@ -728,6 +734,7 @@ html:is(.ny,.hw,.m8,.v14,.f23,.br) .modebtn{display:none}
 </aside>
 <div class="editbar" id="editbar" hidden><b>Редактирование прайса</b><button class="ghost" id="ebCancel" type="button">Отмена</button><button id="ebSave" type="button">Сохранить</button><div class="ebrow"><button class="ghost ebmenu" id="ebMenu" type="button" aria-label="Разделы" aria-expanded="false" aria-controls="ebNav"><svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><path d="M1 1.5h18M1 7h18M1 12.5h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button><input class="ebq" id="ebQ" type="search" placeholder="Найти вкус, линейку или картридж" autocomplete="off" aria-label="Поиск по прайсу"><div class="ebnav" id="ebNav" role="menu" hidden></div></div></div>
 <div class="toast" id="toast" hidden></div>
+<div class="netbar" id="netbar" role="status" aria-live="polite" aria-hidden="true"><i></i><span></span></div>
 
 <script>document.write('<script src="prices.js?t='+Math.floor(Date.now()/60000)+'"><\/script>')</script>
 <script>try{ window.PRICE_SERVER = window.PRICE_TEXT; var __ob = JSON.parse(localStorage.getItem("napivo-outbox") || "null"); if(__ob && typeof __ob.text === "string") window.PRICE_TEXT = "\n" + __ob.text + "\n"; }catch(e){}</script>
@@ -3675,6 +3682,22 @@ chips(); render();
     tt2 = setTimeout(function(){ taps = 0; }, 600);
     if(taps >= 5){ taps = 0; devAt = Date.now(); drawMenu(); dev.set(true); }
   });
+})();
+
+/* Всплывающее окно о связи: «Нет подключения к интернету» висит, пока связи нет; когда связь вернулась, на несколько секунд появляется «Соединение восстановлено» */
+(function(){
+  var el = document.getElementById("netbar"); if(!el) return;
+  var txt = el.querySelector("span"), t = 0, off = false;
+  function show(ok, msg, ms){
+    clearTimeout(t); txt.textContent = msg; el.classList.toggle("ok", ok); el.classList.add("on"); el.setAttribute("aria-hidden", "false");
+    if(ms) t = setTimeout(hide, ms);
+  }
+  function hide(){ el.classList.remove("on"); el.setAttribute("aria-hidden", "true"); }
+  function goOff(){ if(off) return; off = true; show(false, "Нет подключения к интернету"); }
+  function goOn(){ if(!off) return; off = false; show(true, "Соединение восстановлено", 3000); }
+  window.addEventListener("offline", goOff);
+  window.addEventListener("online", goOn);
+  if(navigator.onLine === false) goOff();
 })();
 </script>
 
