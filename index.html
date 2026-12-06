@@ -1207,11 +1207,12 @@ chips(); render();
   }, {threshold:.1}).observe(v);
 })();
 
-/* Музыка из ролика (полная версия): нажатие на ролик в шапке «Нового года» включает, повторное выключает; нажатие на заголовок не считается */
+/* Музыка из ролика (полная версия): нажатие на ролик в шапке «Нового года» и «14 Февраля» включает, повторное выключает; нажатие на заголовок не считается */
 (function(){
   var hero = document.querySelector("header.hero"), rt = document.documentElement, au = null, badge = null;
   if(!hero) return;
-  function ny(){ return rt.classList.contains("ny"); }
+  function ny(){ return rt.classList.contains("ny") || rt.classList.contains("v14"); }
+  function track(){ return rt.classList.contains("v14") ? "img/hero-v14.m4a" : "img/hero-ny.m4a"; }
   function mark(on){
     if(!badge){ badge = document.createElement("span"); badge.setAttribute("aria-hidden","true"); badge.className = "heromus"; badge.innerHTML = '<svg width="16" height="16" viewBox="0 0 20 20"><path d="M3 8v4h3l4 3.5v-11L6 8z" fill="currentColor"/><path d="M13 7.5a3.5 3.5 0 0 1 0 5M15.3 5.2a6.8 6.8 0 0 1 0 9.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'; hero.appendChild(badge); }
     badge.style.opacity = on ? "1" : "0";
@@ -1219,11 +1220,11 @@ chips(); render();
   function stop(){ if(au){ try{ au.pause(); au.currentTime = 0; }catch(e){} } mark(false); }
   hero.addEventListener("click", function(e){
     if(!ny() || e.target.closest("h1,button,a")) return;
-    if(!au){ au = new Audio("img/hero-ny.m4a"); au.preload = "auto"; au.addEventListener("ended", function(){ au.currentTime = 0; mark(false); }); au.addEventListener("pause", function(){ if(au.paused) mark(false); }); }
+    if(!au){ au = new Audio(track()); au.preload = "auto"; au.addEventListener("ended", function(){ au.currentTime = 0; mark(false); }); au.addEventListener("pause", function(){ if(au.paused) mark(false); }); }
     if(au.paused){ var pr = au.play(); if(pr && pr.then) pr.then(function(){ mark(true); }, function(){ mark(false); }); else mark(true); }
     else stop();
   });
-  if(window.MutationObserver) new MutationObserver(function(){ if(!ny()) stop(); }).observe(rt, {attributes:true, attributeFilter:["class"]});
+  if(window.MutationObserver) new MutationObserver(function(){ if(!ny()){ stop(); au = null; } else if(au && au.getAttribute("src") !== track() && au.src.indexOf(track()) < 0){ stop(); au = null; } }).observe(rt, {attributes:true, attributeFilter:["class"]});
 })();
 
 /* Характеристики: окно снизу, как в магазине; строки задаются в редакторе */
