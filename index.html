@@ -509,7 +509,13 @@ html.ny .herovid{object-position:50% 76%}
 html.v14 .herovid{object-position:50% 70%}
 html:not(.ny):not(.v14) .herovid{display:none}
 html.ny header.hero{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.heromus{position:absolute;right:12px;bottom:10px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(5,8,16,.45);opacity:0;transition:opacity .25s;pointer-events:none}
+.herobar{position:absolute;left:14px;right:14px;bottom:0;height:30px;z-index:2;touch-action:none;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .25s;-webkit-tap-highlight-color:transparent}
+.herobar.on{opacity:1;pointer-events:auto}
+.herobar::before{content:"";position:absolute;left:0;right:0;bottom:11px;height:4px;border-radius:2px;background:rgba(255,255,255,.28)}
+.herobar i{position:absolute;left:0;bottom:11px;height:4px;border-radius:2px;background:#fff;width:0}
+.herobar b{position:absolute;left:0;bottom:6px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.5);transition:transform .15s}
+.herobar.drag b{transform:scale(1.35)}
+.heromus{position:absolute;right:12px;bottom:32px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(5,8,16,.45);opacity:0;transition:opacity .25s;pointer-events:none}
 html:is(.ny,.v14) header.hero::after{background:linear-gradient(180deg,rgba(5,8,16,.6) 0,rgba(5,8,16,.2) 38%,transparent 60%)}
 header.hero h1{color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.55)}
 html:is(.ny,.v14) header.hero h1{font-size:clamp(22px,6vw,32px)}
@@ -1216,10 +1222,29 @@ chips(); render();
   function mark(on){
     if(!badge){ badge = document.createElement("span"); badge.setAttribute("aria-hidden","true"); badge.className = "heromus"; badge.innerHTML = '<svg width="16" height="16" viewBox="0 0 20 20"><path d="M3 8v4h3l4 3.5v-11L6 8z" fill="currentColor"/><path d="M13 7.5a3.5 3.5 0 0 1 0 5M15.3 5.2a6.8 6.8 0 0 1 0 9.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'; hero.appendChild(badge); }
     badge.style.opacity = on ? "1" : "0";
+    barShow(on);
+  }
+  var bar = null, fill = null, knob = null, raf = 0, drag = false;
+  function pos(r){ r = Math.max(0, Math.min(1, r || 0)); fill.style.width = (r * 100) + "%"; knob.style.left = (r * 100) + "%"; }
+  function tick(){ if(au && !drag && au.duration) pos(au.currentTime / au.duration); raf = (au && !au.paused) ? requestAnimationFrame(tick) : 0; }
+  function barShow(on){
+    if(!bar){
+      bar = document.createElement("div"); bar.className = "herobar"; bar.setAttribute("aria-hidden", "true");
+      bar.innerHTML = "<i></i><b></b>"; fill = bar.firstChild; knob = bar.lastChild; hero.appendChild(bar);
+      function at(e){ var r = bar.getBoundingClientRect(); return (e.clientX - r.left) / r.width; }
+      bar.addEventListener("click", function(e){ e.stopPropagation(); });
+      bar.addEventListener("pointerdown", function(e){ if(!au) return; e.preventDefault(); e.stopPropagation(); drag = true; bar.classList.add("drag"); try{ bar.setPointerCapture(e.pointerId); }catch(x){} pos(at(e)); });
+      bar.addEventListener("pointermove", function(e){ if(drag) pos(at(e)); });
+      function end(e){ if(!drag) return; drag = false; bar.classList.remove("drag"); var r = Math.max(0, Math.min(1, at(e))); if(au && au.duration){ try{ au.currentTime = r * au.duration; }catch(x){} } pos(r); if(au && !au.paused && !raf) raf = requestAnimationFrame(tick); }
+      bar.addEventListener("pointerup", end); bar.addEventListener("pointercancel", end);
+    }
+    bar.classList.toggle("on", !!on);
+    if(on){ pos(au && au.duration ? au.currentTime / au.duration : 0); if(!raf) raf = requestAnimationFrame(tick); }
+    else { drag = false; bar.classList.remove("drag"); }
   }
   function stop(){ if(au){ try{ au.pause(); au.currentTime = 0; }catch(e){} } mark(false); }
   hero.addEventListener("click", function(e){
-    if(!ny() || e.target.closest("h1,button,a")) return;
+    if(!ny() || e.target.closest("h1,button,a,.herobar")) return;
     if(!au){ au = new Audio(track()); au.preload = "auto"; au.addEventListener("ended", function(){ au.currentTime = 0; mark(false); }); au.addEventListener("pause", function(){ if(au.paused) mark(false); }); }
     if(au.paused){ var pr = au.play(); if(pr && pr.then) pr.then(function(){ mark(true); }, function(){ mark(false); }); else mark(true); }
     else stop();
