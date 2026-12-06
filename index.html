@@ -510,6 +510,9 @@ html.v14 .herovid{object-position:50% 70%}
 html:not(.ny):not(.v14) .herovid{display:none}
 html.ny header.hero{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .rv-fr{color:#3ddc84;font-weight:700}
+.rv-gift{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;padding:10px 12px;border:1px dashed var(--accent);border-radius:14px;font-size:14px}
+.rv-gift .rv-g{flex:none;white-space:nowrap}
+.rv-warn{border-color:#ff9f43;color:#ffb36b}
 .herobar{position:absolute;left:14px;right:14px;bottom:0;height:30px;z-index:2;touch-action:none;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .25s;-webkit-tap-highlight-color:transparent}
 .herobar.on{opacity:1;pointer-events:auto}
 .herobar::before{content:"";position:absolute;left:0;right:0;bottom:11px;height:4px;border-radius:2px;background:rgba(255,255,255,.28)}
@@ -3205,6 +3208,24 @@ chips(); render();
     }
     return null;
   }
+  function pNum(v){ return parseFloat(String(v).replace(/[\s\u00a0\u202f]/g, "").replace(",", ".")) || 0; }
+  /* подарок по акции: берёт первый вкус подарочной линейки, который есть в наличии; возвращает запись брони с пометкой «бесплатно» или null */
+  function giftBook(P, gname){
+    for(var a = 0; a < P.data.length; a++) for(var b = 0; b < P.data[a].items.length; b++){
+      var it = P.data[a].items[b]; if(norm(it.n) !== norm(gname)) continue;
+      for(var j = 0; j < it.f.length; j++){
+        var f = it.f[j]; if(hiddenF(f)) continue;
+        var parts = f.split(" · "), name = parts[0], qty = parts[1] || "", ri = rvOf(qty);
+        if(ri && !ri.expired) continue;
+        if(ri) qty = "";
+        var qn = parseInt(qty, 10);
+        if(qty && !(qn > 0)) continue;
+        if(qn && /^\d+\s*шт/i.test(qty) && qn > 1){ it.f[j] = name + " · " + (qn - 1) + " шт"; return {k:"q", line:it.n, fl:name, v:"1", free:true}; }
+        it.f[j] = name + " · " + rvText(0); return {k:"r", line:it.n, fl:name, v:qty, free:true};
+      }
+    }
+    return null;
+  }
   async function applyCode(){
     if(cdBusy) return;
     var raw = cdText.value, want = [];
@@ -3255,6 +3276,14 @@ chips(); render();
           log.push("Забронировано по заказу: " + f.it.n + " — " + name + (w.free ? " (подарок)" : "") + (w.n > 1 ? " × " + w.n : "") + (until ? " (до " + mskStr(until) + ")" : ""));
         });
         if(!ents.length){ cdBusy = false; cmsg("Ничего не нашлось в прайсе: " + miss.join("; ")); return; }
+        /* набрана сумма акции, а подарка в сообщении нет: добавляем сами, бесплатно */
+        var paid = 0; want.forEach(function(w){ if(w.free) return; var f2 = findFl(P.data, w.line, w.fl); if(f2) paid += pNum(f2.it.p) * w.n; });
+        (window.promosLive ? window.promosLive() : []).forEach(function(x){
+          if(paid < x.p.sum || want.some(function(w){ return w.free && norm(w.line) === norm(x.h.it.n); })) return;
+          var ge = giftBook(P, x.h.it.n);
+          if(ge){ ents.push(ge.k + ":" + ge.line + " :: " + ge.fl + " :: " + ge.v + " :: бесплатно"); log.push("Подарок по акции: " + ge.line + " — " + ge.fl); }
+          else miss.push("подарок " + x.h.it.n + " (нет в наличии)");
+        });
         P.pre.push("//код " + code + " | " + (cdName.value.trim() ? "имя:" + cdName.value.replace(/[|]/g, " ").trim() + " | " : "") + (tgClean(cdTg.value) ? "тг:" + tgClean(cdTg.value) + " | " : "") + "t:" + Math.floor(Date.now() / 1000) + " | " + ents.join(" | "));
         head = "Забронировано" + (miss.length ? ". Не нашлось: " + miss.join("; ") : "");
       }
@@ -3470,7 +3499,14 @@ chips(); render();
       var when = g.ts ? esc(mskStr(g.ts * 1000).replace(/^\d{4}-(\d{2})-(\d{2})/, "$2.$1")) : "";
       var dti = dtInfo(g.dt, g.tm), dtc = dti ? '<span class="rv-dt' + (dti.cls ? " " + dti.cls : "") + '">' + dti.lab + '</span>' : "";
       var rnB = '<button type="button" class="rv-g rv-m" data-g="rn" data-c="' + g.code + '">\u270E Имя</button>';
-      var inner = rowsHtml(g.rows, false, g.code) +
+      var gift = "";
+      if(window.promosLive){ window.promosLive().forEach(function(x, pi){
+        var paid = 0, has = false; g.rows.forEach(function(r){ if(r.free){ if(norm(r.ref.it.n) === norm(x.h.it.n)) has = true; } else paid += cnt(r) * price(r); });
+        if(has && paid < x.p.sum){ gift += '<div class="rv-gift rv-warn"><span>\u26A0\uFE0F Сумма стала ниже ' + esc(String(x.p.sum)) + ' р: подарок «' + esc(x.h.it.n) + '» по акции уже не положен</span></div>'; return; }
+        if(has || paid < x.p.sum) return;
+        gift += '<div class="rv-gift"><span>\uD83C\uDF81 Подарок по акции от ' + esc(String(x.p.sum)) + ' р: <b>' + esc(x.h.it.n) + '</b></span><button type="button" class="rv-g rv-s" data-g="gift" data-pi="' + pi + '" data-c="' + g.code + '">Добавить бесплатно</button></div>';
+      }); }
+      var inner = rowsHtml(g.rows, false, g.code) + gift +
         (dti || g.ds ? '<div class="rv-inf"><span class="rv-dl">' + (dti ? '\u{1F4C5} ' + dti.lab + ' · ' + dti.hint : '') + '</span>' + (g.ds ? '<button type="button" class="rv-g rv-nt" data-g="note" aria-expanded="false">Описание</button>' : '') + '</div>' + (g.ds ? '<div class="rv-note" hidden>' + esc(g.ds) + '</div>' : '') : '') +
         '<div class="bk-f"><span>' + t.c + ' шт</span><b>' + t.s + '</b></div>' +
         '<div class="bk-a"><button type="button" class="rv-g rv-s" data-g="sold" data-c="' + g.code + '">Продано всё</button><button type="button" class="rv-g" data-g="off" data-c="' + g.code + '">Снять бронь</button></div>' +
@@ -3592,6 +3628,14 @@ chips(); render();
           });
           delete codes[code]; return log.length ? log : ["Бронь закрыта"];
         }, "Отмечено проданным. На сайте обновится через минуту", "Не удалось отметить проданным");
+      } else if(kind === "gift"){
+        var gpi = +gb.getAttribute("data-pi"), gx = (window.promosLive ? window.promosLive() : [])[gpi];
+        if(!gx){ say("Акции уже нет", 2500); return; }
+        await rvRun(function(P, codes){
+          var arr = codes[code]; if(!arr) return null;
+          var ge = giftBook(P, gx.h.it.n); if(!ge){ say("Подарка нет в наличии", 3000); return null; }
+          arr.push(ge); return ["Подарок по акции в брони: " + ge.line + " — " + ge.fl];
+        }, "Подарок добавлен", "Не удалось добавить подарок");
       } else if(kind === "merge"){
         var pick = {};
         Array.prototype.forEach.call(rv.box.querySelectorAll(".rv-c:checked"), function(c){
