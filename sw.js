@@ -60,7 +60,7 @@ self.addEventListener("message", function(e){
         await Promise.all(w);
       }
       await run(keys.map(function(n){ return "img/" + n; }), 2);
-      try{ if(!(await c.match("img/hero-ny.mp4"))){ var vr = await fetch("img/hero-ny.mp4"); if(vr && vr.status === 200) await c.put("img/hero-ny.mp4", vr); } }catch(err){}
+      try{ for(var hv of ["img/hero-ny.mp4","img/hero-v14.mp4"]) if(!(await c.match(hv))){ var vr = await fetch(hv); if(vr && vr.status === 200) await c.put(hv, vr); } }catch(err){}
     }catch(err){}
     warming = false;
   })());
