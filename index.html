@@ -509,6 +509,7 @@ html.ny .herovid{object-position:50% 76%}
 html.v14 .herovid{object-position:50% 70%}
 html:not(.ny):not(.v14) .herovid{display:none}
 html.ny header.hero{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rv-fr{color:#3ddc84;font-weight:700}
 .herobar{position:absolute;left:14px;right:14px;bottom:0;height:30px;z-index:2;touch-action:none;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .25s;-webkit-tap-highlight-color:transparent}
 .herobar.on{opacity:1;pointer-events:auto}
 .herobar::before{content:"";position:absolute;left:0;right:0;bottom:11px;height:4px;border-radius:2px;background:rgba(255,255,255,.28)}
@@ -3180,7 +3181,7 @@ chips(); render();
         var dsm = x.match(/^опис:(.*)$/); if(dsm){ arr.ds = dsm[1].trim(); return; }
         var q = x.match(/^([rq]):(.*)$/); if(!q) return;
         var a = q[2].split("::").map(function(y){ return y.trim(); });
-        arr.push({k:q[1], line:a[0], fl:a[1], v:a[2] || ""});
+        arr.push({k:q[1], line:a[0], fl:a[1], v:a[2] || "", free:a[3] === "бесплатно"});
       });
       out[m[1]] = arr;
     });
@@ -3194,7 +3195,7 @@ chips(); render();
     if(arr.ts) head.push("t:" + arr.ts);
     if(arr.dt) head.push("дата:" + arr.dt + (arr.tm ? " " + arr.tm : ""));
     if(arr.ds) head.push("опис:" + String(arr.ds).replace(/[`\\]/g, "").replace(/\$\{/g, "").replace(/\|/g, "/").replace(/\s+/g, " ").trim().slice(0, 300));
-    return "//код " + c + " | " + head.concat(arr.map(function(en){ return en.k + ":" + en.line + " :: " + en.fl + " :: " + en.v; })).join(" | ");
+    return "//код " + c + " | " + head.concat(arr.map(function(en){ return en.k + ":" + en.line + " :: " + en.fl + " :: " + en.v + (en.free ? " :: бесплатно" : ""); })).join(" | ");
   }
   function norm(x){ return String(x || "").trim().toLowerCase().replace(/ё/g,"е"); }
   function findFl(data, line, fl){
@@ -3207,19 +3208,21 @@ chips(); render();
   async function applyCode(){
     if(cdBusy) return;
     var raw = cdText.value, want = [];
-    var curLine = "";
+    var curLine = "", giftMode = false;
     raw.split(/\r?\n/).forEach(function(l){
       l = l.trim(); if(!l || /^Хочу купить/i.test(l)) return;
+      if(/^Подарок/i.test(l)){ giftMode = true; curLine = ""; return; }
+      var fr = /\(\s*бесплатно[^)]*\)\s*$/i.test(l) || giftMode; l = l.replace(/\s*\(\s*бесплатно[^)]*\)\s*$/i, "");
       var sub = l.match(/^[—–•·-]\s+(.+?)(?:\s+×\s*(\d+))?$/);
-      if(sub && curLine){ want.push({line:curLine, fl:sub[1], n:parseInt(sub[2], 10) || 1}); return; }
+      if(sub && curLine){ want.push({line:curLine, fl:sub[1], n:parseInt(sub[2], 10) || 1, free:fr}); return; }
       var m = l.match(/^(.+?)\s+—\s+(.+?)(?:\s+×\s*(\d+))?$/);
-      if(m){ want.push({line:m[1], fl:m[2], n:parseInt(m[3], 10) || 1}); curLine = ""; }
+      if(m){ want.push({line:m[1], fl:m[2], n:parseInt(m[3], 10) || 1, free:fr}); curLine = ""; }
       else curLine = l;
     });
     if(!want.length){ cmsg("Не нашёл в тексте список жидкостей. Вставьте сообщение покупателя целиком."); return; }
     var until = termMs(cdTerm.value, cdWhen.value);
     if(until < 0){ cmsg("Это время уже прошло. Выберите другое."); return; }
-    var hs = want.map(function(w){ return norm(w.line) + "|" + norm(w.fl) + "|" + w.n; }).sort().join(";"), hv = 7;
+    var hs = want.map(function(w){ return norm(w.line) + "|" + norm(w.fl) + "|" + w.n + (w.free ? "|f" : ""); }).sort().join(";"), hv = 7;
     for(var hi = 0; hi < hs.length; hi++) hv = (hv * 31 + hs.charCodeAt(hi)) % 90000;
     var code = String(10000 + hv);
     cdBusy = true; cmsg("Применяю…", true);
@@ -3245,11 +3248,11 @@ chips(); render();
           if(ri && !ri.expired){ miss.push(w.line + " — " + w.fl + " (уже в брони)"); return; }
           if(ri){ qty = ""; qn = NaN; }
           if(qn && /^\d+\s*шт/i.test(qty) && qn > w.n){
-            f.it.f[f.j] = name + " · " + (qn - w.n) + " шт"; ents.push("q:" + f.it.n + " :: " + name + " :: " + w.n);
+            f.it.f[f.j] = name + " · " + (qn - w.n) + " шт"; ents.push("q:" + f.it.n + " :: " + name + " :: " + w.n + (w.free ? " :: бесплатно" : ""));
           } else {
-            f.it.f[f.j] = name + " · " + rvText(until); ents.push("r:" + f.it.n + " :: " + name + " :: " + qty);
+            f.it.f[f.j] = name + " · " + rvText(until); ents.push("r:" + f.it.n + " :: " + name + " :: " + qty + (w.free ? " :: бесплатно" : ""));
           }
-          log.push("Забронировано по заказу: " + f.it.n + " — " + name + (w.n > 1 ? " × " + w.n : "") + (until ? " (до " + mskStr(until) + ")" : ""));
+          log.push("Забронировано по заказу: " + f.it.n + " — " + name + (w.free ? " (подарок)" : "") + (w.n > 1 ? " × " + w.n : "") + (until ? " (до " + mskStr(until) + ")" : ""));
         });
         if(!ents.length){ cdBusy = false; cmsg("Ничего не нашлось в прайсе: " + miss.join("; ")); return; }
         P.pre.push("//код " + code + " | " + (cdName.value.trim() ? "имя:" + cdName.value.replace(/[|]/g, " ").trim() + " | " : "") + (tgClean(cdTg.value) ? "тг:" + tgClean(cdTg.value) + " | " : "") + "t:" + Math.floor(Date.now() / 1000) + " | " + ents.join(" | "));
@@ -3422,8 +3425,8 @@ chips(); render();
       var gr = {code:c, nm:arr.nm, tg:arr.tg, ts:arr.ts || 0, dt:arr.dt || "", tm:arr.tm || "", ds:arr.ds || "", rows:[]};
       arr.forEach(function(e){
         key = norm(e.line) + "|" + norm(e.fl); var ref = idx[key]; if(!ref) return;
-        if(e.k === "q"){ var n = parseInt(e.v, 10) || 0; if(n > 0) gr.rows.push({ref:ref, n:n, ri:null}); }
-        else if(ref.ri){ claimed[key] = 1; gr.rows.push({ref:ref, n:0, ri:ref.ri}); }
+        if(e.k === "q"){ var n = parseInt(e.v, 10) || 0; if(n > 0) gr.rows.push({ref:ref, n:n, ri:null, free:e.free}); }
+        else if(ref.ri){ claimed[key] = 1; gr.rows.push({ref:ref, n:0, ri:ref.ri, free:e.free}); }
       });
       if(gr.rows.length) groups.push(gr);
     });
@@ -3440,7 +3443,7 @@ chips(); render();
     Object.keys(idx).forEach(function(key){ var ref = idx[key]; if(ref.ri && !claimed[key]) free.push({ref:ref, n:0, ri:ref.ri}); });
     Object.keys(manQ).forEach(function(key){ if(idx[key]) for(var u = 0; u < manQ[key]; u++) free.push({ref:idx[key], n:1, ri:null}); });
     free.sort(function(a, b){ return a.ref.gi - b.ref.gi || a.ref.ii - b.ref.ii || a.ref.j - b.ref.j; });
-    function price(r){ return parseFloat(String(r.ref.it.p).replace(/[\s\u00a0\u202f]/g, "").replace(",", ".")) || 0; }
+    function price(r){ if(r.free) return 0; return parseFloat(String(r.ref.it.p).replace(/[\s\u00a0\u202f]/g, "").replace(",", ".")) || 0; }
     function cnt(r){ return r.n ? r.n : (r.ri && r.ri.expired ? 0 : 1); }
     function rowsHtml(rows, selectable, code){
       var order = [], by = {};
@@ -3451,7 +3454,7 @@ chips(); render();
           '<div class="rv-t"><b>' + esc(it.n) + '</b><ul>' + by[k].map(function(r){
             var ref = r.ref, at = 'data-gi="' + ref.gi + '" data-ii="' + ref.ii + '" data-j="' + ref.j + '"' + (r.n ? ' data-q="1" data-n="' + r.n + '"' : '') + (code ? ' data-c="' + code + '"' : ''), nm = ref.it.f[ref.j].split(" · ")[0];
             return '<li class="rv-li">' + (selectable ? '<input type="checkbox" class="rv-c" aria-label="Выбрать" ' + at + '> ' : '') + '<span class="rv-nm" role="button" tabindex="0" aria-expanded="false">' + esc(nm) +
-              (r.n ? ' <span class="rv-u">× ' + r.n + '</span>' : (r.ri && r.ri.until ? ' <span class="rv-u' + (r.ri.expired ? ' ex' : '') + '">' + (r.ri.expired ? 'срок истёк' : esc(rvLabel(r.ri).replace("бронь ", ""))) + '</span>' : '')) +
+              (r.free ? ' <span class="rv-u rv-fr">\uD83C\uDF81 бесплатно</span>' : '') + (r.n ? ' <span class="rv-u">× ' + r.n + '</span>' : (r.ri && r.ri.until ? ' <span class="rv-u' + (r.ri.expired ? ' ex' : '') + '">' + (r.ri.expired ? 'срок истёк' : esc(rvLabel(r.ri).replace("бронь ", ""))) + '</span>' : '')) +
               '</span><span class="rv-acts"><button type="button" class="rv-x" ' + at + '>Снять бронь</button><button type="button" class="rv-x rv-s" ' + at + '>Продано</button></span></li>';
           }).join("") + '</ul></div></div>';
       }).join("");
