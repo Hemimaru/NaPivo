@@ -529,9 +529,11 @@ html.br header.hero h1::after{content:" \1F37B"}
 .pills{font-size:13px}
 .pills span.price{margin-left:2px}
 .cart-tot b{font-size:24px}
-header.hero{position:relative;overflow:hidden;isolation:isolate;border-radius:22px;padding:44px 22px 38px;margin:2px 0 6px;background:#070a12}
+header.hero{position:relative;isolation:isolate}
+/* карточка с тёмным фоном нужна только темам с роликом */
+html:is(.ny,.v14) header.hero{overflow:hidden;border-radius:22px;padding:44px 22px 38px;margin:2px 0 6px;background:#070a12}
 .herovid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 28%;z-index:-2;pointer-events:none}
-header.hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(5,8,16,.88) 0,rgba(5,8,16,.62) 46%,rgba(5,8,16,.12) 100%),linear-gradient(0deg,rgba(5,8,16,.35),transparent 45%)}
+html:is(.ny,.v14) header.hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
 /* Новый год: свой ролик (кот у костра), заголовок меньше и в небе, чтобы не закрывать кота и огонь */
 html:is(.ny,.v14) header.hero{padding:14px 18px 10px;min-height:172px}
 html.ny .herovid{object-position:50% 76%}
@@ -550,7 +552,7 @@ html.ny header.hero{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .herobar.drag b{transform:scale(1.35)}
 .heromus{position:absolute;right:12px;bottom:32px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(5,8,16,.45);opacity:0;transition:opacity .25s;pointer-events:none}
 html:is(.ny,.v14) header.hero::after{background:linear-gradient(180deg,rgba(5,8,16,.6) 0,rgba(5,8,16,.2) 38%,transparent 60%)}
-header.hero h1{color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.55)}
+html:is(.ny,.v14) header.hero h1{color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.55)}
 html:is(.ny,.v14) header.hero h1{font-size:clamp(22px,6vw,32px)}
 html:is(.ny,.v14) header.hero h1::before{font-size:16px !important;margin-bottom:0 !important}
 .modebtn{position:absolute;right:14px;top:14px;z-index:1;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
