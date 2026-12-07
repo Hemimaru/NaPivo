@@ -130,6 +130,21 @@ footer{margin-top:48px;color:var(--muted);font-size:12px;text-align:center}
 .qr{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--muted);font-size:12px;font-weight:600;text-decoration:none;-webkit-tap-highlight-color:transparent}
 .qr svg{display:block;padding:8px;background:#fff;border-radius:16px;box-sizing:content-box;box-shadow:0 2px 10px rgba(0,0,0,.18);transition:transform .15s}
 .qr:active svg{transform:scale(.96)}
+.qr{background:none;border:0;padding:0;font-family:inherit;cursor:pointer}
+.qrov{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,5,12,0);backdrop-filter:blur(0);-webkit-backdrop-filter:blur(0);transition:background .3s,backdrop-filter .3s,-webkit-backdrop-filter .3s;overscroll-behavior:contain}
+.qrov[hidden]{display:none}
+.qrov.on{background:rgba(8,5,12,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.qrc{width:min(100%,320px);display:flex;flex-direction:column;align-items:center;gap:14px}
+.qrbig{width:min(72vw,270px);aspect-ratio:1;padding:12px;box-sizing:border-box;background:#fff;border-radius:22px;box-shadow:0 10px 40px rgba(0,0,0,.45);transition:transform .34s cubic-bezier(.2,.85,.25,1)}
+.qrbig svg{display:block;width:100%;height:100%}
+.qrt,.qract{opacity:0;transform:translateY(14px);transition:opacity .25s,transform .3s cubic-bezier(.2,.85,.25,1)}
+.qrt{color:#fff;font-weight:700;font-size:16px}
+.qract{width:100%;display:flex;flex-direction:column;gap:10px}
+.qrov.on .qrt,.qrov.on .qract{opacity:1;transform:none;transition-delay:.14s}
+.qrb{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;font-weight:700;font-size:15px;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.qrb.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.qrb:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.qrbig,.qrt,.qract,.qrov{transition:none!important}}
 @media (max-width:760px){
   .grid{grid-template-columns:minmax(0,1fr)}
   .card.one{grid-column:auto}
@@ -1100,10 +1115,49 @@ function napivoQR(text){
     return '<svg viewBox="0 0 ' + t + ' ' + t + '" width="132" height="132" shape-rendering="crispEdges" aria-hidden="true"><rect width="' + t + '" height="' + t + '" fill="#fff"/><path d="' + d + '" fill="#111"/></svg>';
   }
   var tgUrl = "https://t.me/" + CFG.telegram, siteUrl = "https://hemimaru.github.io/NaPivo/";
-  var items = [["Мой Telegram", tgUrl, "Открыть Telegram"], ["Сайт с прайсом", siteUrl, "Открыть сайт с прайсом"]];
-  ft.innerHTML = '<div class="qrs">' + items.map(function(x){
-    return '<a class="qr" href="' + x[1] + '" target="_blank" rel="noopener" aria-label="' + x[2] + '">' + qrSvg(x[1]) + '<span>' + x[0] + '</span></a>';
+  var items = [["Мой Telegram", tgUrl], ["Сайт с прайсом", siteUrl]];
+  ft.innerHTML = '<div class="qrs">' + items.map(function(x, i){
+    return '<button class="qr" type="button" data-i="' + i + '" aria-label="' + x[0] + ': показать QR">' + qrSvg(x[1]) + '<span>' + x[0] + '</span></button>';
   }).join("") + '</div>';
+  var ov = document.createElement("div"); ov.className = "qrov"; ov.hidden = true; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+  ov.innerHTML = '<div class="qrc"><div class="qrbig"></div><div class="qrt"></div><div class="qract"><button type="button" class="qrb" data-a="copy">Скопировать ссылку</button><a class="qrb pri" target="_blank" rel="noopener">Перейти по ссылке</a></div></div>';
+  document.body.appendChild(ov);
+  var big = ov.querySelector(".qrbig"), ttl = ov.querySelector(".qrt"), go = ov.querySelector("a.qrb"), cur = null, srcEl = null, shut = 0;
+  function flip(from){   // плавный переход между плиткой и большим QR
+    var to = big.getBoundingClientRect(), f = from.getBoundingClientRect();
+    return "translate(" + (f.left + f.width / 2 - to.left - to.width / 2) + "px," + (f.top + f.height / 2 - to.top - to.height / 2) + "px) scale(" + (f.width / to.width) + ")";
+  }
+  function openQ(i, el){
+    clearTimeout(shut); cur = items[i]; srcEl = el.querySelector("svg") || el;
+    big.innerHTML = qrSvg(cur[1]); ttl.textContent = cur[0]; go.href = cur[1];
+    ov.hidden = false; big.style.transition = "none"; big.style.transform = flip(srcEl);
+    void big.offsetWidth;
+    big.style.transition = ""; big.style.transform = ""; ov.classList.add("on");
+    try{ go.focus({preventScroll:true}); }catch(e){}
+  }
+  function closeQ(){
+    if(ov.hidden || !ov.classList.contains("on")) return;
+    ov.classList.remove("on"); big.style.transform = srcEl && srcEl.isConnected ? flip(srcEl) : "scale(.5)";
+    shut = setTimeout(function(){ ov.hidden = true; big.style.transform = ""; }, 340);
+  }
+  function copyQ(){
+    var txt = cur[1];
+    function ok(){ if(window.toast) window.toast("Ссылка скопирована", 2000); }
+    function fb(){
+      var ta = document.createElement("textarea"); ta.value = txt; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;left:-9999px;top:0";
+      document.body.appendChild(ta); ta.select(); var done = false; try{ done = document.execCommand("copy"); }catch(e){} ta.remove();
+      if(done) ok(); else if(window.toast) window.toast("Не удалось скопировать", 2500);
+    }
+    try{ if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(ok, fb); return; } }catch(e){}
+    fb();
+  }
+  ft.addEventListener("click", function(e){ var b = e.target.closest && e.target.closest(".qr"); if(b) openQ(+b.getAttribute("data-i"), b); });
+  ov.addEventListener("click", function(e){
+    if(e.target === ov) closeQ();
+    else if(e.target.closest && e.target.closest('[data-a="copy"]')) copyQ();
+    else if(e.target.closest && e.target.closest("a.qrb")) setTimeout(closeQ, 150);
+  });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeQ(); });
 })();
 var MENU = DATA.filter(function(g){ return g.items.length; }).map(function(g){ return [g.id, g.menu]; });
 state.sec = "all";
@@ -3830,7 +3884,7 @@ chips(); render();
   /* пока открыто окно, страница за ним не прокручивается */
   var locked = false, lockY = 0;
   function syncLock(){
-    var on = !!document.querySelector("#cart:not([hidden]), .dev-back:not([hidden]), .sheet-back, #lb:not([hidden])");
+    var on = !!document.querySelector("#cart:not([hidden]), .dev-back:not([hidden]), .sheet-back, #lb:not([hidden]), .qrov:not([hidden])");
     if(on === locked) return; locked = on;
     var b = document.body;
     if(on){ lockY = window.pageYOffset; b.style.position = "fixed"; b.style.top = (-lockY) + "px"; b.style.left = "0"; b.style.right = "0"; b.style.width = "100%"; }
