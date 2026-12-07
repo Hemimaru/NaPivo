@@ -128,8 +128,10 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 footer{margin-top:48px;color:var(--muted);font-size:12px;text-align:center}
 .qrs{display:flex;justify-content:center;gap:28px;flex-wrap:wrap;padding:8px 0 28px}
 .qr{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--muted);font-size:12px;font-weight:600;text-decoration:none;-webkit-tap-highlight-color:transparent}
-.qr svg{display:block;padding:8px;background:#fff;border-radius:16px;box-sizing:content-box;box-shadow:0 2px 10px rgba(0,0,0,.18);transition:transform .15s}
-.qr:active svg{transform:scale(.96)}
+.qr:active img{transform:scale(.96)}
+.qrh{margin:0 0 14px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.qr{max-width:132px;text-align:center;line-height:1.25}
+.qr img{display:block;width:112px;height:112px;object-fit:cover;border-radius:26px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.22);transition:transform .15s}
 .qr{background:none;border:0;padding:0;font-family:inherit;cursor:pointer}
 .qrov{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,5,12,0);backdrop-filter:blur(0);-webkit-backdrop-filter:blur(0);transition:background .3s,backdrop-filter .3s,-webkit-backdrop-filter .3s;overscroll-behavior:contain}
 .qrov[hidden]{display:none}
@@ -1115,9 +1117,9 @@ function napivoQR(text){
     return '<svg viewBox="0 0 ' + t + ' ' + t + '" width="132" height="132" shape-rendering="crispEdges" aria-hidden="true"><rect width="' + t + '" height="' + t + '" fill="#fff"/><path d="' + d + '" fill="#111"/></svg>';
   }
   var tgUrl = "https://t.me/" + CFG.telegram, siteUrl = "https://hemimaru.github.io/NaPivo/";
-  var items = [["Мой Telegram", tgUrl], ["Сайт с прайсом", siteUrl]];
-  ft.innerHTML = '<div class="qrs">' + items.map(function(x, i){
-    return '<button class="qr" type="button" data-i="' + i + '" aria-label="' + x[0] + ': показать QR">' + qrSvg(x[1]) + '<span>' + x[0] + '</span></button>';
+  var items = [["Телеграм кошачий гарем", tgUrl, "img/qr-tg.jpg"], ["Сайт На пиво", siteUrl, "icon-512.png"]];
+  ft.innerHTML = '<p class="qrh">Контакты</p><div class="qrs">' + items.map(function(x, i){
+    return '<button class="qr" type="button" data-i="' + i + '" aria-label="' + x[0] + ': показать QR"><img src="' + x[2] + '" width="112" height="112" alt="" loading="lazy" decoding="async"><span>' + x[0] + '</span></button>';
   }).join("") + '</div>';
   var ov = document.createElement("div"); ov.className = "qrov"; ov.hidden = true; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
   ov.innerHTML = '<div class="qrc"><div class="qrbig"></div><div class="qrt"></div><div class="qract"><button type="button" class="qrb" data-a="copy">Скопировать ссылку</button><a class="qrb pri" target="_blank" rel="noopener">Перейти по ссылке</a></div></div>';
@@ -1128,7 +1130,7 @@ function napivoQR(text){
     return "translate(" + (f.left + f.width / 2 - to.left - to.width / 2) + "px," + (f.top + f.height / 2 - to.top - to.height / 2) + "px) scale(" + (f.width / to.width) + ")";
   }
   function openQ(i, el){
-    clearTimeout(shut); cur = items[i]; srcEl = el.querySelector("svg") || el;
+    clearTimeout(shut); cur = items[i]; srcEl = el.querySelector("img") || el;
     big.innerHTML = qrSvg(cur[1]); ttl.textContent = cur[0]; go.href = cur[1];
     ov.hidden = false; big.style.transition = "none"; big.style.transform = flip(srcEl);
     void big.offsetWidth;
