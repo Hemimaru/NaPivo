@@ -68,7 +68,9 @@ header.hero{padding:36px 0 22px}
 h1{font-family:var(--display);font-weight:700;font-size:clamp(34px,8vw,64px);letter-spacing:-.02em;line-height:1;margin:0;text-wrap:balance}
 h1 i{font-style:normal;color:var(--accent)}
 .stats{margin:6px 0 0;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
-.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:transparent;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:10px 0 12px;border-bottom:1px solid var(--line)}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;padding:10px 0 12px}
+/* размытие и линия идут от края до края экрана, а не только по ширине содержимого */
+.bar::before{content:"";position:absolute;top:0;bottom:0;left:calc(50% - 50vw);right:calc(50% - 50vw);z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .row{display:flex;gap:10px}
 .menu-btn{flex:none;position:relative;width:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;display:grid;place-items:center}
 .menu-btn.on::after{content:"";position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
