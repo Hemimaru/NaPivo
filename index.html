@@ -136,6 +136,7 @@ ul.fl li::before{content:"";position:absolute;left:1px;top:.78em;width:5px;heigh
 mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 .empty{margin:60px 0;text-align:center;color:var(--muted)}
 footer{margin-top:48px;color:var(--muted);font-size:12px;text-align:center}
+footer[hidden]{display:none}
 .qrs{display:flex;justify-content:center;gap:28px;flex-wrap:wrap;padding:8px 0 28px}
 .qr{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--muted);font-size:12px;font-weight:600;text-decoration:none;-webkit-tap-highlight-color:transparent}
 .qr:active img{transform:scale(.96)}
@@ -1042,6 +1043,7 @@ function render(){
   var emEl = document.getElementById("empty"), wasEm = !emEl.hidden;
   if(shown === 0){ var qq = state.q.trim(); document.getElementById("emptyT").innerHTML = tg ? "Ничего не нашлось с такими фильтрами.<br>Уберите один из них." : qq ? "Ничего не нашлось по «" + esc(qq) + "».<br>Попробуйте другое слово." : "Здесь пока ничего нет."; }
   emEl.hidden = shown>0;
+  var ftEl = document.querySelector("footer"); if(ftEl) ftEl.hidden = !(state.sec === "all" && !q && !tg && shown > 0 && !EDIT);   /* контакты только на основном прайсе */
   if(window.syncTags) window.syncTags(nf);
   if(window.syncAdd) window.syncAdd();
   if(window.revealCards) window.revealCards();
