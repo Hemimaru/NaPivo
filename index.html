@@ -359,6 +359,9 @@ body.editing ul.fl li.rv{background:rgba(255,180,84,.12)}
 .promo-k{display:inline-flex;align-items:center;gap:6px;justify-self:start;padding:4px 9px;border-radius:8px;background:var(--accent);color:var(--accent-fg);font-size:11px;font-weight:800;letter-spacing:.08em}
 .promo-t b{font-family:var(--display);font-weight:600;font-size:clamp(17px,4.8vw,22px);line-height:1.15;margin-top:4px}
 .promo-s{color:var(--accent);font-weight:800;font-size:clamp(15px,4.2vw,18px);text-transform:uppercase;letter-spacing:.03em}
+.promo-timer{display:inline-flex;align-items:center;gap:6px;justify-self:start;margin-top:6px;padding:4px 10px 4px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--fg);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;position:relative}
+.promo-timer b{font-family:inherit;font-weight:800;font-size:12px;margin:0;color:var(--accent)}
+.promo-timer.soon b{color:#ff8a5c}
 .promo-g{display:grid;justify-items:center;gap:6px;flex:none;width:112px;position:relative}
 .promo-pic{width:88px;height:88px;border-radius:14px;object-fit:cover;background:var(--surface-2);display:block;border:1px solid var(--line)}
 .promo-g span{font-size:11px;font-weight:800;text-align:center;line-height:1.15;text-wrap:balance}
@@ -985,11 +988,21 @@ function parsePromos(pre){
   return out;
 }
 function promoLine(p){ return "//акция | сумма:" + p.sum + " | подарок:" + p.gift + (p.word ? " | слово:" + p.word : "") + (p.until ? " | до:" + p.until : "") + (p.off ? " | выкл" : ""); }
+/* когда акция заканчивается (мс): «ГГГГ-ММ-ДД ЧЧ:ММ» точно в это время, «ГГГГ-ММ-ДД» до конца этого дня; по Минску. 0, если срока нет */
+function promoEnd(p){
+  var m = p.until && p.until.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}))?/);
+  if(!m) return 0;
+  return m[4] != null ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) - MSK : Date.UTC(+m[1], +m[2] - 1, +m[3]) + 864e5 - MSK;
+}
 function promoLive(p){
   if(p.off) return false;
-  var m = p.until && p.until.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if(m && Date.now() >= Date.UTC(+m[1], +m[2] - 1, +m[3]) + 864e5 - MSK) return false;   /* «до» включительно, по Минску */
+  var e = promoEnd(p); if(e && Date.now() >= e) return false;
   return true;
+}
+function leftText(ms){
+  var t = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60), sc = t % 60;
+  function z(n){ return (n < 10 ? "0" : "") + n; }
+  return d > 0 ? d + " д " + z(h) + " ч " + z(m) + " мин" : z(h) + ":" + z(m) + ":" + z(sc);
 }
 function promoFind(name){
   var n = String(name || "").trim().toLowerCase(), all = [], hit = null;
@@ -1000,6 +1013,18 @@ function promoFind(name){
   return part.length === 1 ? part[0] : null;
 }
 /* действующие акции, у которых подарок есть в прайсе и есть что подарить */
+/* обратный отсчёт на акциях: обновляется раз в секунду; когда срок вышел, прайс перерисовывается и акция пропадает */
+setInterval(function(){
+  var ts = document.querySelectorAll(".promo-timer"); if(!ts.length || document.hidden) return;
+  var over = false;
+  [].forEach.call(ts, function(t){
+    var left = +t.getAttribute("data-end") - Date.now();
+    if(left <= 0){ over = true; return; }
+    var b = t.querySelector("b"), tx = leftText(left); if(b && b.textContent !== tx) b.textContent = tx;
+    t.classList.toggle("soon", left < 36e5);
+  });
+  if(over) render();
+}, 1000);
 window.promosLive = function(){
   return parsePromos(PRE).filter(promoLive).map(function(p){
     var h = promoFind(p.gift);
@@ -1012,7 +1037,7 @@ function promoHtml(){
     var p = x.p, hit = x.h, sub = (p.word ? p.word + " " : "") + "в подарок";
     return '<aside class="promo" role="button" tabindex="0" data-to="s-' + hit.g.id + '" aria-label="Акция: при покупке от ' + p.sum + ' рублей ' + esc(sub) + '. Показать">'
       + '<div class="promo-t"><span class="promo-k"><svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="8" width="15" height="9.5" rx="1.5"/><path d="M10 8v9.5M2 8h16V5.5H2zM10 5.5C10 3 8.5 2 7.2 2.6 6 3.2 6 5 7.5 5.5M10 5.5c0-2.5 1.5-3.5 2.8-2.9 1.2.6 1.2 2.4-.3 2.9"/></svg>АКЦИЯ</span>'
-      + '<b>При покупке от ' + p.sum + ' р</b><span class="promo-s">' + esc(sub) + '</span></div>'
+      + '<b>При покупке от ' + p.sum + ' р</b><span class="promo-s">' + esc(sub) + '</span>' + (promoEnd(p) ? '<span class="promo-timer" data-end="' + promoEnd(p) + '"><svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="11" r="7"/><path d="M10 7.5V11l2.5 1.5M7.5 2h5"/></svg>До конца: <b>' + leftText(promoEnd(p) - Date.now()) + '</b></span>' : '') + '</div>'
       + (hit.it.img ? '<div class="promo-g"><img class="promo-pic" alt="' + esc(hit.it.n) + '" decoding="async" data-full="' + picSrc(hit.it.img) + '" onerror="picFb(this)" src="' + thumbSrc(hit.it.img) + '"><span>' + esc(hit.it.n) + '</span></div>' : '<div class="promo-g"><span>' + esc(hit.it.n) + '</span></div>')
       + '</aside>';
   }).join("");
@@ -2804,24 +2829,26 @@ chips(); render();
     PRE = rest.concat(list.map(promoLine));
     render();
   }
+  function untilInput(u){ var m = String(u || "").match(/^(\d{4}-\d{2}-\d{2})(?:[ T](\d{1,2}):(\d{2}))?/); return m ? m[1] + "T" + (m[2] != null ? (m[2].length < 2 ? "0" : "") + m[2] + ":" + m[3] : "23:59") : ""; }
+  function untilShow(u){ var m = String(u || "").match(/^\d{4}-(\d{2})-(\d{2})(?:[ T](\d{1,2}:\d{2}))?/); return m ? m[2] + "." + m[1] + (m[3] ? " " + m[3] : "") : ""; }
   function promoName(p){ return "от " + p.sum + " р → " + (p.word ? p.word + " " : "") + p.gift; }
   async function promoForm(p){
     var o = await form(p ? "Изменить акцию" : "Новая акция", [
       {k:"s", l:"При покупке от (рублей)", v:p ? String(p.sum) : "", ph:"40"},
       {k:"g", l:"Подарок: название линейки как в прайсе", v:p ? p.gift : "", ph:"BRUSKO VILTER S"},
       {k:"w", l:"Что это (слово в тексте, можно пусто)", v:p ? p.word : "", ph:"под"},
-      {k:"d", l:"Действует до (ГГГГ-ММ-ДД, можно пусто)", v:p ? p.until : "", ph:"2026-12-31"}
+      {k:"d", l:"Акция закончится (дата и время по Минску; пусто, если без срока)", type:"datetime-local", v:untilInput(p ? p.until : "")}
     ], p ? "Сохранить" : "Добавить");
     if(!o) return null;
     var sum = parseFloat(String(o.s).replace(",", ".")); if(!(sum > 0)){ say("Сумма должна быть больше нуля"); return null; }
     var h = promoFind(clean(o.g)); if(!h){ say("Не нашла такую линейку в прайсе. Впишите название точно или часть, которая есть только у неё", 4200); return null; }
-    var d = clean(o.d); if(d && !/^\d{4}-\d{2}-\d{2}$/.test(d)){ say("Дата в виде 2026-12-31"); return null; }
+    var d = clean(o.d); if(d){ if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(d)){ say("Выберите дату и время из календаря"); return null; } d = d.slice(0, 10) + " " + d.slice(11, 16); }
     return {sum:Math.round(sum * 100) / 100, gift:h.it.n, word:clean(o.w), until:d, off:p ? p.off : false};
   }
   async function onPromos(){
     for(;;){
       var list = parsePromos(PRE);
-      var btns = list.map(function(p){ return {t:(p.off ? "⏸ " : "🎁 ") + promoName(p) + (p.off ? " (выкл)" : (!promoLive(p) ? " (срок вышел)" : ""))}; });
+      var btns = list.map(function(p){ return {t:(p.off ? "⏸ " : "🎁 ") + promoName(p) + (p.until ? " · до " + untilShow(p.until) : "") + (p.off ? " (выкл)" : (!promoLive(p) ? " (срок вышел)" : ""))}; });
       btns.push({t:"+ Добавить акцию", p:1}); btns.push({t:"Закрыть"});
       var i = await sheet(list.length ? "Акции: нажмите на акцию, чтобы изменить" : "Акций пока нет. Подарок попадает в корзину бесплатно, когда покупатель набрал нужную сумму", btns);
       if(i < 0 || i === btns.length - 1) return;
