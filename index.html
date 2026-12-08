@@ -158,6 +158,11 @@ footer[hidden]{display:none}
 .qrb.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 .qrb:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.qrbig,.qrt,.qract,.qrov{transition:none!important}}
+@media (min-width:761px){
+  body:not(.editing) .grid{display:block;column-count:2;column-gap:14px;margin-bottom:-14px}
+  body:not(.editing) .grid>.card{break-inside:avoid;-webkit-column-break-inside:avoid;margin:0 0 14px}
+  body:not(.editing) .grid>.card.one{column-span:all}
+}
 @media (max-width:760px){
   .grid{grid-template-columns:minmax(0,1fr)}
   .card.one{grid-column:auto}
@@ -542,7 +547,7 @@ html:is(.ny,.v14) header.hero{overflow:hidden;border-radius:22px;padding:44px 22
 .herovid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 28%;z-index:-2;pointer-events:none}
 html:is(.ny,.v14) header.hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
 /* Новый год: свой ролик (кот у костра), заголовок меньше и в небе, чтобы не закрывать кота и огонь */
-html:is(.ny,.v14) header.hero{padding:14px 18px 10px;min-height:172px}
+html:is(.ny,.v14) header.hero{padding:14px 18px 10px;min-height:clamp(172px,27vw,300px)}
 html.ny .herovid{object-position:50% 76%}
 html.v14 .herovid{object-position:50% 70%}
 html:not(.ny):not(.v14) .herovid{display:none}
@@ -1451,13 +1456,17 @@ chips(); render();
   }
   pick();
   if(window.MutationObserver) new MutationObserver(pick).observe(rt, {attributes:true, attributeFilter:["class"]});
-  var still = (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) || (navigator.connection && navigator.connection.saveData);
+  var still = navigator.connection && navigator.connection.saveData;   /* экономия трафика: без движения */
   if(still){ v.removeAttribute("autoplay"); v.preload = "none"; try{ v.pause(); }catch(e){} return; }
+  var seen = true;
+  function go(){ if(!cur || !seen || document.hidden) return; var pr = v.play(); if(pr && pr.catch) pr.catch(function(){}); }
+  /* браузер может остановить ролик (экономия энергии, запрет автозапуска): запускаем снова и при первом касании */
+  v.addEventListener("pause", function(){ if(seen && !document.hidden) setTimeout(go, 250); });
+  document.addEventListener("visibilitychange", go);
+  ["pointerdown", "keydown", "wheel", "touchstart"].forEach(function(t){ window.addEventListener(t, function(){ if(v.paused) go(); }, {passive:true}); });
   if(!("IntersectionObserver" in window)) return;
   new IntersectionObserver(function(es){
-    es.forEach(function(en){
-      if(en.isIntersecting){ var pr = v.play(); if(pr && pr.catch) pr.catch(function(){}); } else v.pause();
-    });
+    es.forEach(function(en){ seen = en.isIntersecting; if(seen) go(); else v.pause(); });
   }, {threshold:.1}).observe(v);
 })();
 
