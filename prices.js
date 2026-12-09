@@ -58,7 +58,7 @@ telegram: kooot45
 - Яблоко вишня
 
 ## Podonki Isterika | 50 | 15 | 06.jpg
-- Арбузная конфета
+- Арбузная конфета · бронь
 
 ## Podonki Malasian New | 50 | 15 | 08.jpg
 - Жёлтое манго
