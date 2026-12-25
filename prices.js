@@ -78,7 +78,7 @@ telegram: kooot45
 ## Rick And Morty Bad Ice | 50 | 15 | 13.jpg
 - Гранатовый мармелад
 - Клубника манго
-- Яблоко черника
+- Яблоко черника · бронь
 
 ## Rick And Morty Bad Trip | 50 | 15 | 14.jpg
 - Гранат клубника
