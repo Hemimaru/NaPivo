@@ -70,7 +70,7 @@ telegram: kooot45
 - Сочная дыня
 
 ## Rick And Morty Bad Acid | 50 | 15 | 12.jpg
-- Киви лайм · бронь
+- Киви лайм
 - Яблоко клубника
 
 ## Rick And Morty Bad Ice | 50 | 15 | 13.jpg
