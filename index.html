@@ -687,10 +687,16 @@ html:is(.ny,.hw,.m8,.v14,.f23,.br) .modebtn{display:none}
   function fxOff(){ try{ return localStorage.getItem("napivo-fx") === "off"; }catch(e){ return false; } }
   function apply(){
     try{
-      var p = pref(), t = p === "off" ? "" : (p === "ny" || p === "hw" || p === "m8" || p === "v14" || p === "f23" || p === "br") ? p : byDate(), h = document.documentElement;
-      ["ny","hw","m8","v14","f23","br"].forEach(function(c){ h.classList.toggle(c, t === c); });
+      var p = pref(), adm = false; try{ adm = localStorage.getItem("napivo-admin") === "1"; }catch(e){}
+      var t = p === "off" ? "" : (p === "ny" || p === "hw" || p === "m8" || p === "v14" || p === "f23" || p === "br" || (p === "st" && adm)) ? p : byDate(), h = document.documentElement;
+      ["ny","hw","m8","v14","f23","br","st"].forEach(function(c){ h.classList.toggle(c, t === c); });
+      if(t === "st" && !window.__studioLoaded){   /* тема «Студия» только для администратора: файлы грузятся лишь при её включении */
+        window.__studioLoaded = true;
+        var sl = document.createElement("link"); sl.rel = "stylesheet"; sl.href = "themes/studio/studio.css?v=2"; document.head.appendChild(sl);
+        var ss = document.createElement("script"); ss.src = "themes/studio/studio.js?v=2"; ss.defer = true; document.head.appendChild(ss);
+      }
       var te = t;
-      var m = document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute("content", ({ny:"#0b1624",hw:"#120a05",m8:"#1a0d18",v14:"#1c0a12",f23:"#141a12",br:"#140c08"})[t] || "#0e0b14");
+      var m = document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute("content", ({ny:"#0b1624",hw:"#120a05",m8:"#1a0d18",v14:"#1c0a12",f23:"#141a12",br:"#140c08",st:"#07070d"})[t] || "#0e0b14");
       [["leaves", "hw", "<i>\u{1F342}</i><i>\u{1F341}</i><i>\u{1F342}</i><i>\u{1F341}</i><i>\u{1F342}</i><i>\u{1F341}</i><i>\u{1F342}</i>"], ["snow", "ny", "<canvas></canvas>"], ["bubbles", "br", "<i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>"], ["petals", "m8", "<i>\u{1F338}</i><i>\u{1F337}</i><i>\u{1F338}</i><i>\u{1F338}</i><i>\u{1F337}</i><i>\u{1F338}</i>"], ["hearts", "v14", "<i>\u2764\uFE0F</i><i>\u{1F497}</i><i>\u2764\uFE0F</i><i>\u{1F495}</i><i>\u{1F497}</i><i>\u2764\uFE0F</i>"], ["bats", "hw", "<i>\u{1F987}</i><i>\u{1F987}</i><i>\u{1F987}</i><i>\u{1F987}</i>"]].forEach(function(x){
         var e = document.getElementById(x[0]);
         if(te === x[1] && !e && !fxOff() && document.body){ e = document.createElement("div"); e.id = x[0]; e.setAttribute("aria-hidden", "true"); e.innerHTML = x[2]; document.body.appendChild(e); if(x[0] === "snow") snowStart(e); }
@@ -714,7 +720,7 @@ html:is(.ny,.hw,.m8,.v14,.f23,.br) .modebtn{display:none}
   function apply(){
     var m = get(), h = document.documentElement;
     h.setAttribute("data-theme", m);
-    if(/(^|\s)(ny|hw|m8|v14|f23|br)(\s|$)/.test(h.className)) return;
+    if(/(^|\s)(ny|hw|m8|v14|f23|br|st)(\s|$)/.test(h.className)) return;
     var meta = document.querySelector('meta[name="theme-color"]');
     var dark = m === "dark";
     if(meta) meta.setAttribute("content", dark ? "#0e0b14" : "#f6f3f8");
@@ -3359,6 +3365,7 @@ chips(); render();
     function it(v, ic, nm, sub){ return '<button type="button" class="th' + (v === cur ? ' on' : '') + '" data-v="' + v + '"><span class="th-i">' + ic + '</span><span class="th-t"><b>' + nm + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span></button>'; }
     var html = '<p>Тема сайта только для вас, на этом устройстве. У покупателей она не меняется.</p>' +
       '<div class="th-g th-top">' + it("", "\u{1F4C5}", "По дате", "сама, по празднику") + it("off", "\u{1F319}", "Обычная", "без праздников") + '</div>' +
+      '<div class="th-g th-top">' + it("st", "\u2728", "Студия", "только для вас") + '</div>' +
       '<div class="th-l">Праздники по очереди</div><div class="th-g">' + H.map(function(h){ return it(h[0], h[1], h[2], h[3]); }).join("") + '</div>' +
       '<button type="button" class="sb" data-no="1">Закрыть</button>';
     var p = pop(html, true);
