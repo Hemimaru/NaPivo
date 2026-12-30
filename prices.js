@@ -52,7 +52,6 @@ telegram: kooot45
 
 ## Podonki Malasian New | 50 | 15 | 08.jpg
 - Жёлтое манго
-- Мармеладные мишки с лимоном · бронь
 - Дыня
 
 ## Podonki V1/V2 New | 50 | 15 | 09.jpg
