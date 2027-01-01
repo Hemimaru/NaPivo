@@ -275,6 +275,16 @@ h1{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:
 .up{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-fg);font:inherit;font-size:14px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .up:active{transform:scale(.96)}
 .up:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ny27-back{position:fixed;inset:0;z-index:46;background:rgba(6,8,16,.66);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .35s ease}
+.ny27-back.on{opacity:1}
+.ny27{position:relative;width:100%;max-width:360px;background:var(--surface,#161b2b);color:var(--fg,#f2f4fa);border:1px solid var(--line,rgba(255,255,255,.14));border-radius:22px;padding:30px 24px 22px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5);transform:translateY(14px) scale(.97);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.ny27-back.on .ny27{transform:none}
+.ny27 .ny27-ic{font-size:40px;line-height:1;margin-bottom:10px}
+.ny27 h2{margin:0 0 6px;font-family:var(--display,inherit);font-size:24px;line-height:1.15;letter-spacing:-.01em}
+.ny27 h2 b{color:var(--accent,#6fd3ff)}
+.ny27 p{margin:0 0 20px;font-size:15px;line-height:1.5;color:var(--muted,#aab1c6)}
+.ny27 button{appearance:none;border:0;cursor:pointer;width:100%;min-height:46px;border-radius:14px;background:var(--accent,#6fd3ff);color:var(--accent-fg,#08101c);font:inherit;font-weight:800;font-size:16px}
+@media (prefers-reduced-motion:reduce){.ny27-back,.ny27{transition:none}}
 .dev-back{position:fixed;inset:0;z-index:45;background:rgba(8,5,12,.6);display:flex;align-items:center;justify-content:center;padding:16px}
 .dev-back[hidden]{display:none}
 .dev{width:min(340px,100%);background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:4px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
@@ -4037,5 +4047,36 @@ chips(); render();
 })();
 </script>
 
+<script>
+/* Поздравление только 1 января 2027 (по Минску). 2 января и позже оно само не показывается. */
+(function(){
+  var d = new Date(Date.now() + 3*3600e3);
+  if(d.getUTCFullYear() !== 2027 || d.getUTCMonth() !== 0 || d.getUTCDate() !== 1) return;
+  try{ if(localStorage.getItem("napivo-ny27") === "1") return; }catch(e){}
+  function show(){
+    var back = document.createElement("div"); back.className = "ny27-back";
+    back.innerHTML = '<div class="ny27" role="dialog" aria-modal="true" aria-labelledby="ny27t">' +
+      '<div class="ny27-ic" aria-hidden="true">\u{1F384}</div>' +
+      '<h2 id="ny27t">С Новым <b>2027</b> годом!</h2>' +
+      '<p>Спасибо, что вы с нами. Здоровья, хорошего настроения и побольше вкусных поводов. Прайс работает как обычно.</p>' +
+      '<button type="button">Спасибо, и вас тоже</button></div>';
+    document.body.appendChild(back);
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ back.classList.add("on"); }); });
+    var btn = back.querySelector("button");
+    function close(){
+      try{ localStorage.setItem("napivo-ny27", "1"); }catch(e){}
+      back.classList.remove("on"); document.removeEventListener("keydown", onKey);
+      setTimeout(function(){ back.remove(); }, 400);
+    }
+    function onKey(e){ if(e.key === "Escape") close(); }
+    btn.addEventListener("click", close);
+    back.addEventListener("click", function(e){ if(e.target === back) close(); });
+    document.addEventListener("keydown", onKey);
+    try{ btn.focus({preventScroll:true}); }catch(e){}
+  }
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", function(){ setTimeout(show, 700); });
+  else setTimeout(show, 700);
+})();
+</script>
 </body>
 </html>
