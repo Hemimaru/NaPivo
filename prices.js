@@ -100,9 +100,6 @@ telegram: kooot45
 ## DUALL Extra | 50 | 15 | 22.jpg
 - Клубника киви
 
-## DUALL Hard | 50 | 15 | 23.jpg
-- Вишня клубника · бронь
-
 # Жидкости за *20* | За 20
 
 ## Monster Liquid Sourline | 60 | 20 | umx344k7t.jpg
